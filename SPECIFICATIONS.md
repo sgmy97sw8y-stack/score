@@ -10,6 +10,7 @@ Score. est une application de comptage de points multijeux, conçue pour être u
 La première version comporte deux entrées à l'accueil :
 - **Jeux de société** : compteur universel individuel ou par équipes, paramétrable.
 - **Coinche** : deux modes (avec annonces et sans annonces), incluant les quatre couleurs, le tout-atout et le sans-atout.
+- **Forêt Mixte** : décompte final pour 2 à 5 joueurs, quatre catégories et calculette par case.
 
 Le chronomètre et le minuteur constituent des outils transversaux. L'historique est obligatoire. De nouveaux jeux pourront être ajoutés ultérieurement sous forme de modules autonomes.
 
@@ -124,8 +125,18 @@ Fonctionnalités communes, adaptées aux règles du module :
 2. Après avoir joué : signaler, au choix, la belote-rebelote et une note d’annonces en mode avec annonces ; entrer directement les points finaux de chaque équipe, déjà calculés par les joueurs. Afficher les nouveaux totaux, puis valider.
 - Si tout le monde passe : enregistrer la donne sans point et passer au donneur suivant. En cas d’annulation d’une donne en cours, le même donneur conserve la distribution.
 - Afficher les scores, la progression vers l’objectif, le donneur et le dernier contrat. Historique des donnes, corrections de points, annulation et ajustements manuels.
+- Une ampoule ouvre un mémo indépendant et disponible hors connexion : valeurs/ordre des cartes, tout-atout et sans-atout, annonces, belote, contrats, coinche/surcoinche, capot et exemples. La fermeture restitue la saisie en cours sans la modifier. Le mémo reste informatif et distingue les variantes.
 - **Décision utilisateur : aucun calcul automatique du contrat.** Ne jamais appliquer de barème, bonus, arrondi ou multiplicateur aux nombres saisis. Additionner strictement les points finaux. Les autres informations sont des annotations.
 - Les anciennes parties coinche créées avant le parcours guidé gardent leurs scores et leur interface de saisie manuelle. Ne pas recalculer leur historique.
+
+## 6 bis. Module Forêt Mixte
+- Score de fin de partie uniquement : 2 à 5 joueurs individuels, le total le plus élevé gagne ; égalités partagées.
+- Tableau original à quatre lignes de catégories, d’après le bloc de score officiel : arbres, haut/bas, gauche/droite, grotte (un point par carte sous la grotte). Une colonne par joueur ; défilement horizontal en petit écran.
+- Saisir les sous-totaux directement ou via une calculette par cellule : addition et soustraction de valeurs, effacement, validation du sous-total. La calculette n’altère aucune autre cellule et l’annulation de la calculette n’efface pas la saisie.
+- Total par joueur affiché en direct ; enregistrer les résultats clôture la partie, correction ultérieure remplace le décompte plutôt que de l’additionner. Profils et statistiques séparés par module.
+- Pas de calcul des conditions propres aux espèces ni de reproduction des cartes. Les joueurs évaluent leurs cartes physiques.
+- Thème original Score. : vert forêt #234632, pistache #DCE8AE, crème végétal #F3F4E4, ocre #F5BC46 ; illustration d’arbres géométriques pop rétro.
+- Références : [règles françaises](https://cdn.svc.asmodee.net/production-asmodeeca/uploads/2023/12/Foret-mixte-Regles-du-jeu.pdf) et [bloc officiel](https://www.lookout-spiele.de/upload/en_forrestshuffle.html_Scoresheets_A4_ForestShuffle.pdf), utilisés uniquement comme sources factuelles des catégories.
 
 ## 7. Chronomètre et minuteur
 

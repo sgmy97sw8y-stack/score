@@ -8,28 +8,35 @@ import {newProfile,attachProfile,assertUniqueProfiles,profileTheme} from './core
 import {profileList,profileDetails,profileForm} from './components/profiles-view.js';
 import {isGuidedCoinche,assertDealerOrder,startDonne,cancelDonne,passDonne,recordDonne} from './games/coinche/flow.js';
 import {contractForm,resultForm} from './games/coinche/views.js';
+import {memoButton,memoView} from './games/coinche/memo.js';
+import {forestCategories,assertForestSetup,saveForestScore,newCalculator,calculatorKey,calculatorTotal} from './games/forest/index.js';
+import {forestCalculatorView} from './games/forest/views.js';
 const app=document.querySelector('#app'), sheet=document.querySelector('#sheet'), sheetContent=document.querySelector('#sheet-content'),toast=document.querySelector('#toast');
+const coincheHelp=document.querySelector('#coinche-help'),coincheHelpContent=document.querySelector('#coinche-help-content');
 let state,storageBlocked=false;
 try {state=load();} catch(err){state=emptyState();storageBlocked=true;console.error(err);}
 state.timer ||= timerDefault();
 let route='home',activeId=null,draft=null,editing=false,sort='order',query='',filter={module:'all',status:'all'},sheetType='',dragId=null,toastTimeout,installPrompt=null,waitingWorker=null,audioContext=null,wakeLock=null;
 const current=()=>state.games.find(g=>g.id===activeId);
+let forestCalc=null;
 const flash=(message)=>{toast.textContent=message;clearTimeout(toastTimeout);toastTimeout=setTimeout(()=>toast.textContent='',3600);};
 function persist(){if(storageBlocked){flash('Stockage indisponible : les changements ne sont pas sauvegardés.');return false;}try{save(state);return true;}catch(err){console.error(err);flash('Impossible de sauvegarder. Exporte tes parties pour les conserver.');return false;}}
 function theme(){
  const p=route==='profile'?state.profiles.find(p=>p.id===activeId):null;
- document.body.dataset.theme=(route==='game'&&current()?.module==='coinche'||route==='config'&&draft?.module==='coinche')?'coinche':'default';
+ const module=route==='game'?current()?.module:route==='config'?draft?.module:null;
+ document.body.dataset.theme=['coinche','forest'].includes(module)?module:'default';
  if(p)document.body.dataset.profileColor=p.color;else delete document.body.dataset.profileColor;
- document.querySelector('meta[name=theme-color]').content=p?profileTheme(p.color).bg:(document.body.dataset.theme==='coinche'?'#FFF5DF':'#FFF9F0');
+ document.querySelector('meta[name=theme-color]').content=p?profileTheme(p.color).bg:(document.body.dataset.theme==='coinche'?'#FFF5DF':document.body.dataset.theme==='forest'?'#F3F4E4':'#FFF9F0');
 }
 function render(){
  theme();let html='';
- if(route==='config'&&draft)html=configView(draft,editing,state.profiles);else if(route==='game'&&current())html=gameView(current(),sort,state.timer,state.profiles);else if(route==='history')html=historyView(state,filter,query);else if(route==='settings')html=settingsView(state);else if(route==='players')html=profileList(state,nav('players'));else if(route==='profile'&&state.profiles.find(p=>p.id===activeId))html=profileDetails(state.profiles.find(p=>p.id===activeId),state,nav('players'));else{route='home';html=homeView(state);}
+ if(route==='config'&&draft)html=configView(draft,editing,state.profiles,editing&&draft.module==='forest'&&!!current()?.rounds.length);else if(route==='game'&&current())html=gameView(current(),sort,state.timer,state.profiles);else if(route==='history')html=historyView(state,filter,query);else if(route==='settings')html=settingsView(state);else if(route==='players')html=profileList(state,nav('players'));else if(route==='profile'&&state.profiles.find(p=>p.id===activeId))html=profileDetails(state.profiles.find(p=>p.id===activeId),state,nav('players'));else{route='home';html=homeView(state);}
  app.innerHTML=`<main class="app-shell">${html}</main>`;
  if(storageBlocked){const div=document.createElement('div');div.className='notice';div.textContent='Une sauvegarde locale est illisible ou inaccessible. Score. ne l’écrasera pas. Les changements de cette session restent en mémoire.';app.querySelector('main').prepend(div);}
  if(waitingWorker&&route!=='config'){const update=document.createElement('button');update.className='btn secondary full';update.dataset.action='update-app';update.textContent='Mise à jour disponible · actualiser';app.querySelector('main').append(update);}
 }
 function setRoute(next,id=null,{hash=true}={}){
+ if(coincheHelp.open)coincheHelp.close();
  if(sheet.open)sheet.close();
  route=next;activeId=id;render();window.scrollTo(0,0);
  if(hash){const value=next==='profile'?`#profile/${encodeURIComponent(id)}`:next==='game'?`#game/${encodeURIComponent(id)}`:next==='home'?'#home':`#${next}`;if(location.hash!==value)history.pushState(null,'',value);}
@@ -38,10 +45,24 @@ function fromHash(){const h=location.hash.slice(1);if(h.startsWith('game/')){let
 addEventListener('popstate',fromHash);
 function openSheet(title,content,type='generic'){
  sheetType=type;
- sheetContent.innerHTML=`<div class="sheet-handle" aria-hidden="true"></div><div class="sheet-head"><h2 id="sheet-title">${esc(title)}</h2><button type="button" data-action="close-sheet" aria-label="Fermer">${icon('close')}</button></div>${content}`;
+ const close=`<button type="button" data-action="close-sheet" aria-label="Fermer">${icon('close')}</button>`;
+ const hasMemo=current()?.module==='coinche'&&['coinche-contract','coinche-results','round','rounds','adjust'].includes(type);
+ sheetContent.innerHTML=`<div class="sheet-handle" aria-hidden="true"></div><div class="sheet-head"><h2 id="sheet-title">${esc(title)}</h2>${hasMemo?`<div class="sheet-head-actions">${memoButton()}${close}</div>`:close}</div>${content}`;
  if(!sheet.open)sheet.showModal();sheet.scrollTop=0;
 }
 function closeSheet(){if(sheet.open)sheet.close();sheetType='';}
+// A separate dialog keeps the underlying contract or score inputs intact.
+function showCoincheMemo(tab='cards'){
+ const game=route==='config'?draft:current();if(game?.module!=='coinche')return;
+ const mode=(route==='config'?document.querySelector('#announcements')?.value:null)||game.settings.announcements;
+ const alreadyOpen=coincheHelp.open;
+ coincheHelpContent.innerHTML=memoView(tab,mode);
+ if(!alreadyOpen)coincheHelp.showModal();
+ coincheHelp.scrollTop=0;
+ if(alreadyOpen)coincheHelpContent.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
+}
+coincheHelp.addEventListener('click',e=>{if(e.target===coincheHelp){const b=coincheHelp.getBoundingClientRect();if(e.clientY<b.top||e.clientY>b.bottom||e.clientX<b.left||e.clientX>b.right)coincheHelp.close();}});
+
 sheet.addEventListener('close',()=>sheetType='');
 sheet.addEventListener('click',e=>{if(e.target===sheet){let box=sheet.getBoundingClientRect();if(e.clientY<box.top||e.clientX<box.left||e.clientX>box.right)closeSheet();}});
 function confirmSheet(title,message,onAction,cls='btn danger full'){
@@ -76,6 +97,8 @@ function validateDraft(){
  }else if(!editing){draft.teams=[];draft.players.forEach(p=>p.teamId=null);}
  if(draft.module==='coinche'&&(draft.players.length!==4||draft.teams.length!==2||draft.teams.some(t=>draft.players.filter(p=>p.teamId===t.id).length!==2)))throw new Error('La coinche nécessite deux équipes de deux joueurs.');
  assertDealerOrder(draft);
+ assertForestSetup(draft);
+ if(draft.module==='forest'&&editing&&current()?.rounds.length){const ids=current().players.map(p=>p.id);if(draft.players.length!==ids.length||draft.players.some(p=>!ids.includes(p.id)))throw new Error('Les participants d’un décompte déjà enregistré ne peuvent pas être supprimés ou ajoutés.');}
 }
 function addConfig(module){draft=gameById(module)?.initial();if(!draft)return;editing=false;setRoute('config');}
 function editGame(){const g=current();if(!g)return;draft=clone({module:g.module,name:g.name,players:g.players,teams:g.teams,settings:g.settings});editing=true;setRoute('config',g.id);}
@@ -122,7 +145,18 @@ function saveRound(form){
  }catch(e){document.querySelector('#round-error').textContent=e.message;}
 }
 function showAdjust(id){const g=current(),p=participants(g).find(p=>p.id===id);if(!p)return;openSheet('Corriger le score.',`<form id="adjust-form" data-id="${esc(id)}" class="stack"><p>Score de <strong>${esc(p.name)}</strong> : ${fmt(totals(g)[id])} points.</p><div class="field"><label for="adjust">Nouveau total</label><input id="adjust" name="adjust" type="text" inputmode="decimal" value="${esc(totals(g)[id])}" required></div><p class="muted">Un ajustement traçable sera ajouté sans modifier les manches précédentes.</p><p class="form-error" id="adjust-error"></p><button type="submit" class="btn full">Valider la correction</button></form>`,'adjust');}
-function showGameMenu(){const g=current();if(!g)return;openSheet('Options.',`<div class="stack"><button class="btn secondary full" data-action="edit-game">${icon('edit')} Modifier joueurs, équipes et paramètres</button><button class="btn secondary full" data-action="rematch">Revanche</button><button class="btn secondary full" data-action="show-rounds">Historique des manches</button><button class="btn danger full" data-action="delete-game">${icon('trash')} Supprimer la partie</button></div>`,'options');}
+function showGameMenu(){const g=current();if(!g)return;if(g.module==='forest'){openSheet('Options.',`<div class="stack"><button class="btn secondary full" data-action="edit-game">${icon('edit')} Modifier les joueurs</button><button class="btn secondary full" data-action="rematch">Revanche</button><button class="btn danger full" data-action="delete-game">${icon('trash')} Supprimer la partie</button></div>`,'options');return;}openSheet('Options.',`<div class="stack"><button class="btn secondary full" data-action="edit-game">${icon('edit')} Modifier joueurs, équipes et paramètres</button><button class="btn secondary full" data-action="rematch">Revanche</button><button class="btn secondary full" data-action="show-rounds">Historique des manches</button><button class="btn danger full" data-action="delete-game">${icon('trash')} Supprimer la partie</button></div>`,'options');}
+function forestInputs(){return [...document.querySelectorAll('#forest-score-form [data-forest-cell]')];}
+function updateForestTotals(){const sums=Object.create(null),invalid=new Set();for(const input of forestInputs()){
+ const pid=input.dataset.playerId,n=Number(input.value);
+ if(!/^\d+$/.test(input.value)||!Number.isSafeInteger(n)||n>1e9)invalid.add(pid);
+ else sums[pid]=(sums[pid]||0)+n;
+ }for(const el of document.querySelectorAll('[data-forest-total]'))el.textContent=invalid.has(el.dataset.forestTotal)?'—':fmt(sums[el.dataset.forestTotal]||0);
+}
+function saveForestForm(){const g=current();try{const values=Object.create(null);for(const input of forestInputs())(values[input.dataset.playerId]||=(Object.create(null)))[input.dataset.category]=input.value;saveForestScore(g,values);persist();render();flash('Résultats enregistrés.');}catch(e){document.querySelector('#forest-error').textContent=e.message;}}
+function openForestCalculator(pid,category){const g=current(),input=forestInputs().find(x=>x.dataset.playerId===pid&&x.dataset.category===category);if(g?.module!=='forest'||!input)return;const initial=Number(input.value);forestCalc={pid,category,value:newCalculator(Number.isSafeInteger(initial)&&initial>=0&&initial<=1e9?initial:0)};const name=g.players.find(p=>p.id===pid)?.name||'',label=forestCategories.find(([id])=>id===category)?.[1]||'';openSheet('Calculette.',forestCalculatorView(forestCalc.value,name,label),'forest-calc');}
+function updateForestCalculator(key){if(!forestCalc||sheetType!=='forest-calc')return;forestCalc.value=calculatorKey(forestCalc.value,key);const c=forestCalc.value;sheetContent.querySelector('[data-forest-calc-expr]').textContent=fmt(c.sum)+' '+(c.sign===-1?'−':'+')+' '+(c.entry||'0');sheetContent.querySelector('[data-forest-calc-total]').textContent=fmt(calculatorTotal(c));sheetContent.querySelector('#forest-calc-error').textContent='';}
+function applyForestCalculator(){if(!forestCalc||sheetType!=='forest-calc')return;const n=calculatorTotal(forestCalc.value);if(!Number.isSafeInteger(n)||n<0||n>1e9){sheetContent.querySelector('#forest-calc-error').textContent='Le sous-total doit être compris entre 0 et 1 000 000 000.';return;}const input=forestInputs().find(x=>x.dataset.playerId===forestCalc.pid&&x.dataset.category===forestCalc.category);if(input){input.value=String(n);updateForestTotals();}closeSheet();forestCalc=null;}
 function showTimer(){openSheet('Minuteur.',timerView(state.timer,state.settings),'timer');updateTimerUI();}
 function changeTimer(fn){fn(state.timer);persist();if(sheetType==='timer')showTimer();updateTimerUI();}
 function unlockAudio(){try{const A=window.AudioContext||window.webkitAudioContext;if(A){audioContext ||=new A();if(audioContext.state==='suspended')audioContext.resume().catch(()=>{});}}catch{}}
@@ -141,7 +175,7 @@ setInterval(timerTick,250);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){timerTick();requestWake();}});
 function exportData(){const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='score-sauvegarde-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);flash('Sauvegarde préparée.');}
 async function importData(file){if(!file)return;try{if(file.size>15*1024*1024)throw new Error('Fichier trop volumineux (15 Mo maximum).');const imported=JSON.parse(await file.text()),merged=mergeImport(state,imported);confirmSheet('Importer les joueurs et les parties ?',`${merged.added} nouvelle(s) partie(s), ${merged.duplicates} doublon(s) de parties, ${merged.profilesAdded} nouveau(x) joueur(s) enregistré(s). Les données existantes ne seront pas écrasées.`,()=>{state=merged.state;persist();render();flash('Import terminé.');},'btn full');}catch(e){flash('Import impossible : '+e.message);}}
-app.addEventListener('input',e=>{if(e.target.matches('[data-player-name],[data-team-name],[data-player-team]'))refreshDealerOptions();if(e.target.matches('[data-history-search]')){query=e.target.value;document.querySelector('#history-results').innerHTML=historyList(state,filter,query);}});
+app.addEventListener('input',e=>{if(e.target.matches('[data-forest-cell]'))updateForestTotals();if(e.target.matches('[data-player-name],[data-team-name],[data-player-team]'))refreshDealerOptions();if(e.target.matches('[data-history-search]')){query=e.target.value;document.querySelector('#history-results').innerHTML=historyList(state,filter,query);}});
 document.addEventListener('input',e=>{if(e.target.matches('[data-coinche-score]')){const input=e.target,total=[...sheet.querySelectorAll('[data-coinche-total]')].find(x=>x.dataset.coincheTotal===input.dataset.coincheScore);if(total){const n=Number(input.value);total.textContent=input.value!==''&&Number.isSafeInteger(n)&&n>=0?fmt(Number(input.dataset.base)+n):'—';}}});
 document.addEventListener('change',e=>{
  if(e.target.matches('[data-player-team]'))refreshDealerOptions();
@@ -157,12 +191,13 @@ app.addEventListener('dragstart',e=>{const node=e.target.closest('[data-drag-id]
 app.addEventListener('dragover',e=>{if(dragId&&e.target.closest('[data-drag-id]'))e.preventDefault();});
 app.addEventListener('drop',e=>{const target=e.target.closest('[data-drag-id]')?.dataset.dragId;if(!dragId||!target||dragId===target)return;e.preventDefault();configChange(()=>{const i=draft.players.findIndex(p=>p.id===dragId),j=draft.players.findIndex(p=>p.id===target);if(i>=0&&j>=0)draft.players.splice(j,0,draft.players.splice(i,1)[0]);});dragId=null;});
 app.addEventListener('dragend',()=>dragId=null);
-document.addEventListener('submit',e=>{const f=e.target;if(!['config-form','round-form','adjust-form','timer-duration','profile-form','coinche-contract-form','coinche-result-form'].includes(f.id))return;e.preventDefault();
+document.addEventListener('submit',e=>{const f=e.target;if(!['config-form','round-form','adjust-form','timer-duration','profile-form','coinche-contract-form','coinche-result-form','forest-score-form'].includes(f.id))return;e.preventDefault();
  if(f.id==='config-form')saveConfig();
  if(f.id==='profile-form')saveProfile(f);
  if(f.id==='round-form')saveRound(f);
  if(f.id==='coinche-contract-form')saveCoincheContract(f);
  if(f.id==='coinche-result-form')saveCoincheResults(f);
+ if(f.id==='forest-score-form')saveForestForm();
  if(f.id==='adjust-form'){try{adjust(current(),f.dataset.id,parsePoints(f.elements.adjust.value));persist();closeSheet();render();flash('Score corrigé.');}catch(e){document.querySelector('#adjust-error').textContent=e.message;}}
  if(f.id==='timer-duration'){const m=Number(f.elements.minutes.value),s=Number(f.elements.seconds.value);if(!Number.isInteger(m)||!Number.isInteger(s)||m<0||m>1440||s<0||s>59||m+s===0){document.querySelector('#timer-error').textContent='Choisis une durée positive.';return;}changeTimer(t=>{reset(t);t.duration=(m*60+s)*1000;});}
 });
@@ -179,8 +214,8 @@ document.addEventListener('click',e=>{
   case'open-game':sort='order';setRoute('game',id);break;
   case'cancel-edit':draft=null;setRoute('game',activeId);break;
   case'edit-game':closeSheet();editGame();break;
-  case'add-player':configChange(()=>{const t=draft.teams.find(t=>t.active);draft.players.push(player('Joueur '+(draft.players.length+1),draft.settings.teamMode?t?.id||null:null));});break;
-  case'remove-player':configChange(()=>{if(draft.players.length<=1)flash('Garde au moins un joueur.');else draft.players=draft.players.filter(p=>p.id!==id);});break;
+  case'add-player':configChange(()=>{if(draft.module==='forest'&&(draft.players.length>=5||editing&&current()?.rounds.length)){flash('La liste des joueurs est complète ou le décompte est enregistré.');return;}const t=draft.teams.find(t=>t.active);draft.players.push(player('Joueur '+(draft.players.length+1),draft.settings.teamMode?t?.id||null:null));});break;
+  case'remove-player':configChange(()=>{if(draft.module==='forest'&&(draft.players.length<=2||editing&&current()?.rounds.length)){flash('Garde au moins deux joueurs ; les résultats enregistrés conservent leurs participants.');return;}if(draft.players.length<=1)flash('Garde au moins un joueur.');else draft.players=draft.players.filter(p=>p.id!==id);});break;
   case'deactivate-player':case'activate-player':configChange(()=>{const p=draft.players.find(p=>p.id===id);if(p)p.active=a==='activate-player';});break;
   case'player-up':playerMove(id,-1);break;case'player-down':playerMove(id,1);break;
   case'add-team':configChange(()=>draft.teams.push(team('Équipe '+(draft.teams.length+1))));break;
@@ -188,6 +223,12 @@ document.addEventListener('click',e=>{
   case'deactivate-team':case'activate-team':configChange(()=>{let t=draft.teams.find(t=>t.id===id);if(t)t.active=a==='activate-team';});break;
   case'sort-order':sort='order';render();break;case'sort-ranking':sort='ranking';render();break;
   case'new-round':showRound();break;case'edit-round':showRound(id);break;
+  case'forest-calc':openForestCalculator(id,b.dataset.category);break;
+  case'forest-calc-key':updateForestCalculator(id);break;
+  case'forest-calc-apply':applyForestCalculator();break;
+  case'coinche-help':showCoincheMemo();break;
+  case'coinche-help-tab':showCoincheMemo(id);break;
+  case'coinche-help-close':if(coincheHelp.open)coincheHelp.close();break;
   case'coinche-contract':showCoincheContract();break;
   case'coinche-results':showCoincheResults();break;
   case'coinche-contract-value':{const input=document.querySelector('#coinche-contract-form #contract');if(input)input.value=id;break;}

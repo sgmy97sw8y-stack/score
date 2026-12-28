@@ -1,5 +1,15 @@
 # Historique
 
+## 0.4.0 — prototype
+- Forêt Mixte : nouveau module indépendant pour 2 à 5 joueurs, palette forêt/pistache/ crème et illustration végétale originale pop rétro.
+- Tableau de décompte final (arbres, haut/bas, gauche/droite, grotte) par joueur, calculatrice par case (addition, soustraction, effacement), total en direct, classement, égalités et correction.
+- Partie et profil statistique séparés ; sauvegarde, historique, revanche, export et import compatibles. Aucun calcul des conditions de points de chaque carte.
+- Inclut le mémo coinche ci-dessous.
+
+## 0.3.1 — prototype
+- Mémo coinche accessible via une ampoule (configuration, partie, contrat, résultats et historique), trois onglets : cartes, annonces et contrats. Valeurs et exemples disponibles hors connexion.
+- Le mémo est une fenêtre indépendante qui conserve les champs en cours ; aucun changement de scores ni de règles de comptage.
+
 ## 0.3.0 — prototype
 - Coinche : ordre des quatre joueurs alternant les équipes, premier donneur choisi, rotation après chaque donne et après une passe.
 - Donne en deux étapes : contrat, atout, normal/coinché/surcoinché avant le jeu ; belote et annonces facultatives, points finaux des deux équipes après le jeu. En cours sauvegardé automatiquement.

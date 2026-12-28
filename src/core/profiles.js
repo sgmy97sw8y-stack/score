@@ -52,8 +52,8 @@ export function profileStats(profileId,games){
   const p=game.players.find(p=>p.profileId===profileId);if(!p)continue;
   const team=!!game.settings.teamMode;
   // Keep different games, score directions, rule versions and team modes separate.
-  const key=JSON.stringify([game.module,game.module==='coinche'?'coinche':game.name.trim().toLocaleLowerCase('fr'),team,game.settings.win,game.settings.announcements||'',game.ruleVersion]);
-  const label=game.module==='coinche'?'Coinche · '+(game.settings.announcements==='with'?'avec annonces':'sans annonces'):game.name;
+  const key=JSON.stringify([game.module,game.module==='coinche'?'coinche':game.module==='forest'?'forest':game.name.trim().toLocaleLowerCase('fr'),team,game.settings.win,game.settings.announcements||'',game.ruleVersion]);
+  const label=game.module==='coinche'?'Coinche · '+(game.settings.announcements==='with'?'avec annonces':'sans annonces'):game.module==='forest'?'Forêt Mixte':game.name;
   rows.push({gameId:game.id,label,key,team,winDirection:game.settings.win,endedAt:game.endedAt,updatedAt:game.updatedAt,participantName:p.name,...resultFor(game,p)});
  }
  const grouped=new Map();

@@ -15,7 +15,7 @@ export function parsePoints(value) {
 export function normalizeNumber(n) { return Number(n.toFixed(8)); }
 export function makeGame({module='generic',name,players,teams=[],settings={}}) {
   const at=now();
-  return {id:uid(),module,ruleVersion:module==='coinche'?'manual-preview-1':'generic-1',name,players:clone(players),teams:clone(teams),settings:clone(settings),rounds:[],adjustments:[],createdAt:at,updatedAt:at,endedAt:null,undo:[]};
+  return {id:uid(),module,ruleVersion:module==='coinche'?'manual-preview-1':module==='forest'?'forest-final-1':'generic-1',name,players:clone(players),teams:clone(teams),settings:clone(settings),rounds:[],adjustments:[],createdAt:at,updatedAt:at,endedAt:null,undo:[]};
 }
 export function participants(game, onlyActive=false) {
   const list=game.settings.teamMode ? game.teams : game.players;

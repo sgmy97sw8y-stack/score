@@ -9,3 +9,5 @@ Décision utilisateur du 28/12/2026 : **pas de calcul automatique du contrat**. 
 - Toute passe est enregistrée avec zéro pour chaque équipe. Une partie ne comportant que des passes n'est pas classée pour les statistiques.
 - Les parties antérieures sans premier donneur conservent leur ancienne saisie manuelle et leurs données.
 - Aucun futur moteur automatique sans nouvelle demande explicite et validation détaillée d’un barème.
+
+- Le mémo informatif s’appuie sur le règlement de la Fédération française de belote et la variante tout-atout retenue par l’utilisateur (258 points bruts convertis sur 162). Les cas variables, dont le capot annoncé chuté, sont indiqués comme tels. Il ne pilote pas le calcul des scores.

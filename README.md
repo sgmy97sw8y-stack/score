@@ -3,7 +3,7 @@
 Application de comptage de points multijeux, mobile-first, autonome et installable en PWA.
 
 ## État
-Prototype **0.3.0**, à valider avant publication définitive. Le compteur générique est jouable ; la coinche propose une rotation guidée du donneur, un contrat enregistré avant le jeu et la saisie manuelle des points finaux après le jeu. Aucun calcul de contrat.
+Prototype **0.4.0**, à valider avant publication définitive. Le compteur générique est jouable ; la coinche propose une rotation guidée du donneur, un contrat enregistré avant le jeu et la saisie manuelle des points finaux après le jeu. Aucun calcul de contrat. Une ampoule ouvre le mémo de coinche hors connexion, y compris pendant une saisie. Forêt Mixte propose un décompte final individuel en quatre catégories avec une calculette par case et classement automatique.
 
 ## Démarrer en local
 

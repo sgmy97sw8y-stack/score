@@ -1,6 +1,7 @@
 import {SCHEMA,finite,clone} from './model.js';
 import {PROFILE_COLORS,assertUniqueProfiles} from './profiles.js';
 import {isGuidedCoinche,assertDealerOrder,checkedContract} from '../games/coinche/flow.js';
+import {validateForestGame} from '../games/forest/index.js';
 const KEY='score.local.v1';
 export function emptyState(){return {version:SCHEMA,games:[],profiles:[],settings:{sound:true,vibrate:true},timer:null};}
 export function load(storage=globalThis.localStorage) {
@@ -14,7 +15,7 @@ const id=x=>str(x)&&x.length>0&&x.length<150&&!['__proto__','constructor','proto
 const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const optionalNumber=x=>x===null||x===undefined||(finite(x)&&x>0);
 function validateGame(g) {
-  if(!object(g)||!id(g.id)||!str(g.name)||!['generic','coinche'].includes(g.module)||!str(g.ruleVersion)||!date(g.createdAt)||!date(g.updatedAt)||(g.endedAt!==null&&!date(g.endedAt))||!object(g.settings))throw new Error('Partie invalide.');
+  if(!object(g)||!id(g.id)||!str(g.name)||!['generic','coinche','forest'].includes(g.module)||!str(g.ruleVersion)||!date(g.createdAt)||!date(g.updatedAt)||(g.endedAt!==null&&!date(g.endedAt))||!object(g.settings))throw new Error('Partie invalide.');
   if(typeof g.settings.teamMode!=='boolean'||!['high','low'].includes(g.settings.win)||!optionalNumber(g.settings.target)||!optionalNumber(g.settings.maxRounds))throw new Error('Paramètres invalides.');
   if(!Array.isArray(g.players)||!Array.isArray(g.teams)||!Array.isArray(g.rounds)||!Array.isArray(g.adjustments))throw new Error('Données de partie invalides.');
   const unique=(list)=>new Set(list.map(p=>p.id)).size===list.length;
@@ -35,6 +36,7 @@ function validateGame(g) {
     else{checkedContract(g,r.meta,r.meta.dealerId);if(!Array.isArray(r.meta.beloteTeams)||new Set(r.meta.beloteTeams).size!==r.meta.beloteTeams.length||r.meta.beloteTeams.some(id=>!teamIds.has(id))||!str(r.meta.declarations))throw new Error('Informations de donne invalides.');}
   }
   if(!unique(g.adjustments)||!g.adjustments.every(a=>object(a)&&id(a.id)&&participantIds.has(a.participantId)&&date(a.at)&&finite(a.delta)&&Math.abs(a.delta)<=1e14))throw new Error('Corrections invalides.');
+  validateForestGame(g);
   // Undo snapshots are validated independently, not trusted as executable content.
   if(Array.isArray(g.undo)){if(g.undo.length>20)throw new Error('Historique d’annulation invalide.');for(const snap of g.undo){if(!object(snap)||snap.undo!==undefined||snap.id!==g.id)throw new Error('Annulation invalide.');validateGame(snap);}}else if(g.undo!==undefined)throw new Error('Annulation invalide.');
   return g;
