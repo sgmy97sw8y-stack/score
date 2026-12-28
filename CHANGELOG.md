@@ -1,6 +1,7 @@
 # Historique
 
-## 0.4.0 — prototype
+## 0.4.0 — version validée (28/12/2026)
+- Version de référence sauvegardée sur la branche `stable-v0.4.0`. Les fonctionnalités validées sont figées ; les nouveaux jeux seront ajoutés sur des branches dédiées, sans modifier les modules existants.
 - Forêt Mixte : nouveau module indépendant pour 2 à 5 joueurs, palette forêt/pistache/ crème et illustration végétale originale pop rétro.
 - Tableau de décompte final (arbres, haut/bas, gauche/droite, grotte) par joueur, calculatrice par case (addition, soustraction, effacement), total en direct, classement, égalités et correction.
 - Partie et profil statistique séparés ; sauvegarde, historique, revanche, export et import compatibles. Aucun calcul des conditions de points de chaque carte.

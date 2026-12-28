@@ -1,7 +1,7 @@
 # Score. — Cahier des charges V1
 
 **Version :** 1.1 — 28 décembre 2026  
-**Statut :** périmètre et direction artistique validés ; coinche en saisie manuelle des points finaux, avec rotation guidée.
+**Statut :** version 0.4.0 validée le 28/12/2026, référence `stable-v0.4.0`. Les modules Jeux de société, Coinche et Forêt Mixte ainsi que la DA et les fonctions communes sont figés, sauf nouvelle demande explicite. Les ajouts de jeux sont isolés et testés avant déploiement.
 
 ## 1. Vision et périmètre
 

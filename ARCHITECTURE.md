@@ -14,6 +14,8 @@ Vérifications : `npm test` (moteur, données, import, timer) ; tester les parco
 
 ## Évolution
 
+Version de référence 0.4.0 validée et archivée sur `stable-v0.4.0`. Les ajouts futurs se font sur une branche dédiée et ne sont déployés qu’après accord de l’utilisateur. La branche publique `prototype-v0.1` et son URL restent inchangées. Les tests de non-régression des jeux existants sont obligatoires.
+
 Ajouter un module dans src/games, son moteur de calcul pur, son profil de règles et ses tests. Brancher uniquement ses vues/jetons dans les composants partagés ; conserver les anciens modules et profils de règles. Ne pas modifier les résultats des parties archivées.
 
 ## Profils joueurs (0.2)
