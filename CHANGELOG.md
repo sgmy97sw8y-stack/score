@@ -1,5 +1,10 @@
 # Historique
 
+## 0.3.0 — prototype
+- Coinche : ordre des quatre joueurs alternant les équipes, premier donneur choisi, rotation après chaque donne et après une passe.
+- Donne en deux étapes : contrat, atout, normal/coinché/surcoinché avant le jeu ; belote et annonces facultatives, points finaux des deux équipes après le jeu. En cours sauvegardé automatiquement.
+- Aucun barème automatique : addition exacte des points finaux, prévisualisation des totaux, correction, annulation et historique. Les anciennes parties en saisie manuelle restent compatibles.
+
 ## 0.2.2 — prototype
 - Accueil : logo massif, signature « À vous de jouer. », étoile orange, six couleurs de la palette et damier rose/bleu.
 - Titres éditoriaux en minuscules pour les catégories, cartes de jeu plus expressives et illustrations originales pop rétro reprises dans les en-têtes de configuration et de partie. Coinche : vert forêt et or.

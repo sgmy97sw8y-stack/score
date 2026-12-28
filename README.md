@@ -3,7 +3,7 @@
 Application de comptage de points multijeux, mobile-first, autonome et installable en PWA.
 
 ## État
-Prototype **0.2.2**, à valider avant publication. Le compteur générique est jouable ; la coinche permet de noter les résultats manuellement en attendant la validation des règles. Ne pas considérer le prototype comme une version finale.
+Prototype **0.3.0**, à valider avant publication définitive. Le compteur générique est jouable ; la coinche propose une rotation guidée du donneur, un contrat enregistré avant le jeu et la saisie manuelle des points finaux après le jeu. Aucun calcul de contrat.
 
 ## Démarrer en local
 
@@ -30,5 +30,5 @@ L'application ne nécessite aucune connexion à GitHub ou ChatGPT après install
 - [Cahier des charges](SPECIFICATIONS.md)
 - [Architecture](ARCHITECTURE.md)
 - [Instructions de maintenance](AGENTS.md)
-- [Règles de coinche à valider](src/games/coinche/RULES.md)
+- [Parcours de coinche : saisie manuelle](src/games/coinche/RULES.md)
 - [Versions](CHANGELOG.md)

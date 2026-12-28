@@ -3,6 +3,8 @@ import {totals,ranking,participants,winners,reachedGoal} from '../core/model.js'
 import {games,gameById} from '../core/registry.js';
 import {suits,suitName} from '../games/coinche/index.js';
 import {formatTime,remaining} from '../core/timer.js';
+import {isGuidedCoinche} from '../games/coinche/flow.js';
+import {dealerSetup,dealerStatus,dealSummary,pendingPanel} from '../games/coinche/views.js';
 const field=(label,name,value,extra='')=>`<div class="field"><label for="${name}">${label}</label><input id="${name}" name="${name}" value="${esc(value)}" ${extra}></div>`;
 const option=(value,label,current)=>`<option value="${esc(value)}" ${value===current?'selected':''}>${esc(label)}</option>`;
 const select=(label,name,options,current)=>`<div class="field"><label for="${name}">${label}</label><select id="${name}" name="${name}">${options.map(x=>option(...x,current)).join('')}</select></div>`;
@@ -36,15 +38,17 @@ function teamRows(d,edit){
  if(!d.settings.teamMode)return '';
  return `<div class="list-heading"><h2>Équipes</h2>${d.module==='generic'?btn('add-team','+ Ajouter','btn small ghost'):''}</div><div class="stack">${d.teams.map((t,i)=>`<div class="player-row ${t.active===false?'inactive':''}"><input aria-label="Équipe ${i+1}" data-team-name="${esc(t.id)}" value="${esc(t.name)}" maxlength="80" required>${d.module==='generic'?(t.active===false?btn('activate-team','Réactiver','btn small secondary',t.id):iconBtn(edit?'deactivate-team':'remove-team','Retirer '+t.name,'close',t.id,'control')):''}</div>`).join('')}</div>`;
 }
-export function configView(d,edit=false,profiles=[]){const isCoinche=d.module==='coinche';return `${topbar(edit?'cancel-edit':'home')}
+export function configView(d,edit=false,profiles=[]){const isCoinche=d.module==='coinche',guided=isGuidedCoinche(d);return `${topbar(edit?'cancel-edit':'home')}
  ${moduleHero(d.module,isCoinche?'Coinche.':'Jeux de société.',edit?'Modifier la partie':'Nouvelle partie',true)}
  <form id="config-form" class="stack" autocomplete="off">
- ${!edit&&isCoinche?'<div class="notice">Prototype : saisie manuelle des points de chaque équipe. Le calcul automatique sera activé après validation des règles.</div>':''}
+ 
  ${field('Nom du jeu ou de la partie','name',d.name,'maxlength="100" required placeholder="Ex. Skyjo"')}
  ${isCoinche?select('Mode','announcements',[['without','Sans annonces'],['with','Avec annonces']],d.settings.announcements):(!edit?select('Type de partie','teamMode',[['false','Joueurs individuels'],['true','Par équipes']],String(d.settings.teamMode)):'')}
  ${teamRows(d,edit)}
- <div class="list-heading"><h2>${isCoinche?'Les 4 joueurs':'Joueurs'}</h2>${!isCoinche?btn('add-player','+ Ajouter','btn small ghost'):''}</div>
+ <div class="list-heading"><h2>${guided?'Ordre de jeu':isCoinche?'Les 4 joueurs':'Joueurs'}</h2>${!isCoinche?btn('add-player','+ Ajouter','btn small ghost'):''}</div>
+ ${guided?'<p class="muted">Place les quatre joueurs dans l’ordre autour de la table, en alternant les équipes.</p>':''}
  <div class="stack">${playerRows(d,edit,profiles)}</div>
+ ${guided?dealerSetup(d):''}
  ${isCoinche?'':select('Gagnant','win',[['high','Le plus de points'],['low','Le moins de points']],d.settings.win)}
  <div class="grid2">${field('Seuil de points','target',d.settings.target??'','type="number" min="1" step="any" placeholder="Libre"')}${!isCoinche?field('Nb de manches','maxRounds',d.settings.maxRounds??'','type="number" min="1" step="1" placeholder="Libre"'):'<div></div>'}</div>
  ${!isCoinche?'<p class="muted">Si un seuil ou un nombre de manches est défini, Score. propose de terminer la partie quand il est atteint.</p>':''}
@@ -59,17 +63,19 @@ function scoreCards(g,sort,profiles=[]){
  return `<div class="score-list">${list.map(p=>{const i=participants(g).findIndex(a=>a.id===p.id),members=g.settings.teamMode?g.players.filter(x=>x.teamId===p.id&&x.active!==false).map(x=>esc(x.name)).join(' · '):'';const profile=!g.settings.teamMode?profiles.find(x=>x.id===p.profileId):null;const color=profile?'color-'+profile.color:'c'+(i%7);return `<div class="score-card ${color} ${p.active===false?'inactive':''}"><div class="avatar" aria-hidden="true">${esc(p.name[0]?.toUpperCase()||'?')}</div><div class="score-person">${esc(p.name)}${p.active===false?' <small>Retiré</small>':''}${members?`<div class="members">${members}</div>`:''}<small>${sort==='ranking'?'#'+p.rank+' · ':''}${Object.hasOwn(last,p.id)?(last[p.id]>=0?'+':'')+fmt(last[p.id])+' dernière manche':'—'}</small></div><div class="score">${fmt(t[p.id])}</div>${iconBtn('adjust-score','Corriger '+p.name,'edit',p.id,'')}</div>`;}).join('')}</div>`;
 }
 export function gameView(g,sort,timer,profiles=[]){
- const coin=g.module==='coinche', noun=coin?'donne':'manche', last=g.rounds.at(-1), done=!!g.endedAt, ws=winners(g);
+ const coin=g.module==='coinche', guided=isGuidedCoinche(g), noun=coin?'donne':'manche', last=g.rounds.at(-1), done=!!g.endedAt, ws=winners(g);
  return `${topbar('home',iconBtn('timer','Minuteur','clock','','')+iconBtn('game-menu','Options de partie','more','',''))}
  <div class="score-heading">${moduleHero(g.module,g.name+(g.name.endsWith('.')?'':'.'))}<div class="row between wrap"><small>${done?'Partie terminée':(coin?'Donne':'Manche')+' '+(g.rounds.length+1)} · ${coin?(g.settings.announcements==='with'?'Avec annonces':'Sans annonces'):(g.settings.teamMode?g.teams.filter(p=>p.active).length+' équipes':g.players.filter(p=>p.active).length+' joueurs')}</small><button class="timer-mini" data-action="timer">${icon('clock',17)} <span data-timer-value>${formatTime(remaining(timer),timer.mode==='countdown')}</span></button></div></div>
  <div class="vspace"></div>
  ${done?`<div class="victory"><div class="spark">✦</div><small style="color:inherit">${ws.length>1?'Égalité !':'Partie terminée'}</small><h2>${ws.length>1?'Égalité.':'Victoire.'}</h2><p>${ws.map(x=>esc(x.name)).join(' & ')} · ${ws[0]?fmt(ws[0].total):'—'} points</p><div class="vspace"></div>${btn('rematch','Revanche','btn full')}</div><div class="vspace"></div>`:''}
  ${!coin?`<div class="row between"><div class="chips">${action('sort-order','Ordre de jeu',{cls:'chip '+(sort==='order'?'active':''),attrs:`aria-pressed="${sort==='order'}"`})}${action('sort-ranking','Classement',{cls:'chip '+(sort==='ranking'?'active':''),attrs:`aria-pressed="${sort==='ranking'}"`})}</div>${iconBtn('edit-game','Modifier les joueurs','edit','','btn secondary icon')}</div><div class="vspace"></div>`:''}
+ ${guided&&!done?dealerStatus(g):''}
  ${scoreCards(g,sort,profiles)}${g.settings.target?`<p class="muted" style="text-align:center;margin:10px 0">Objectif : ${fmt(g.settings.target)} points</p>`:''}
- ${coin?`<div class="vspace"></div>${last?`<div class="panel tint"><small>Dernière donne</small><h3>${esc(last.meta.contract||'')} · ${esc(suitName(last.meta.suit||''))}</h3><p class="muted">Points saisis manuellement</p></div>`:'<div class="notice">Mode provisoire : les scores sont saisis manuellement, sans calcul automatique.</div>'}`:''}
- <div class="vspace"></div><div class="stack">${!done?`${reachedGoal(g)?'<div class="notice">Objectif atteint. Tu peux terminer la partie ou continuer.</div>':''}<button class="btn full" data-action="new-round">${icon('plus',21)} Nouvelle ${noun}</button>`:''}
+ ${coin&&last?`<div class="vspace"></div><div class="panel tint"><small>Dernière donne</small><h3>${guided&&last.meta.guided?dealSummary(g,last.meta):esc(last.meta.contract||'')+' · '+esc(suitName(last.meta.suit||''))}</h3>${last.meta.passed?'':`<p class="muted">Points saisis manuellement</p>`}</div>`:''}
+ ${coin&&!guided&&!last?'<div class="vspace"></div><div class="notice">Saisie manuelle : les points finaux sont additionnés sans calcul du contrat.</div>':''}
+ <div class="vspace"></div><div class="stack">${!done?(guided&&g.pendingDonne?pendingPanel(g):`${reachedGoal(g)?'<div class="notice">Objectif atteint. Tu peux terminer la partie ou continuer.</div>':''}<button class="btn full" data-action="new-round">${icon('plus',21)} Nouvelle ${noun}</button>`):''}
  <div class="grid2">${btn('show-rounds','Historique des '+(coin?'donnes':'manches'),'btn secondary')}${action('undo','Annuler',{cls:'btn secondary',attrs:g.undo?.length?'':'disabled',body:icon('undo',18)+' Annuler'})}</div>
- ${done?btn('reopen','Reprendre la partie','btn secondary full'):btn('finish','Terminer la partie','btn ghost full')}</div>`;
+ ${done?btn('reopen','Reprendre la partie','btn secondary full'):guided&&g.pendingDonne?'':btn('finish','Terminer la partie','btn ghost full')}</div>`;
 }
 function historyItem(g){const ws=g.endedAt?winners(g):[],r=ranking(g,true),summary=g.module==='coinche'?participants(g).map(p=>fmt(totals(g)[p.id])).join(' — '):(ws.length?(ws.length>1?'Égalité : ':'Victoire : ')+ws.map(p=>p.name).join(', '):r.length?r[0].name+' · '+fmt(r[0].total)+' pts':'Aucun score');
 return `<button class="history-card ${g.module}" data-action="open-game" data-id="${esc(g.id)}"><div class="grow"><small>${shortDate(g.createdAt)} · ${g.endedAt?'Terminée':'En cours'}</small><div class="display">${esc(g.name)}</div><div class="meta">${esc(summary)} · ${g.rounds.length} ${g.module==='coinche'?'donne(s)':'manche(s)'}</div></div>${icon('arrow')}</button>`;}
@@ -78,11 +84,11 @@ export function historyView(state,filter,query){return `<header><h1>Historique.<
 export function settingsView(state){return `<header><h1>Réglages.</h1></header><div class="vspace"></div><div class="stack"><div class="panel stack"><h2>Minuteur</h2><label class="setting-row"><div><strong>Son</strong></div><input type="checkbox" data-setting="sound" ${state.settings.sound?'checked':''}></label><label class="setting-row"><div><strong>Vibrations</strong><p class="muted">Selon la compatibilité de l'appareil</p></div><input type="checkbox" data-setting="vibrate" ${state.settings.vibrate?'checked':''}></label>${btn('test-alarm','Tester l’alarme','btn secondary full')}${btn('timer','Ouvrir le minuteur','btn secondary full')}</div>
  <div class="panel stack"><h2>Sauvegardes</h2><p class="muted">Les joueurs et les parties restent sur cet appareil. Exporte-les avant de changer de téléphone ou d'effacer les données du navigateur.</p><button class="btn secondary full" data-action="export">${icon('download')} Exporter les parties</button><button class="btn secondary full" data-action="import">${icon('upload')} Importer une sauvegarde</button><input id="import-file" type="file" accept=".json,application/json" hidden>${btn('delete-all','Effacer l’historique','btn danger full')}</div>
  <div class="panel stack"><h2>Installer Score.</h2><p><strong>iPhone / iPad :</strong> Safari → Partager → Sur l'écran d'accueil.</p><p><strong>Android :</strong> Chrome → menu ⋮ → Installer l'application ou Ajouter à l'écran d'accueil.</p>${btn('install','Installer maintenant','btn full')}
-<p class="muted">Après un premier chargement, l'application fonctionne sans Internet. Aucun compte n'est nécessaire.</p></div><p class="muted" style="text-align:center">Score. · Prototype 0.2.2</p></div>${nav('settings')}`;}
+<p class="muted">Après un premier chargement, l'application fonctionne sans Internet. Aucun compte n'est nécessaire.</p></div><p class="muted" style="text-align:center">Score. · Prototype 0.3.0</p></div>${nav('settings')}`;}
 export function roundForm(g,r=null){
  const coin=g.module==='coinche', list=r?participants(g).filter(p=>Object.hasOwn(r.points,p.id)||p.active!==false):participants(g,true), meta=r?.meta||{};
  return `<form id="round-form" class="stack coinche" data-round-id="${esc(r?.id||'')}">
- ${coin?`<p class="notice">Calcul manuel provisoire : renseigne les points finaux des deux équipes, après application de tes règles.</p>
+ ${coin?`<p class="notice">Saisie manuelle : renseigne les points finaux des deux équipes, après application de tes règles.</p>
  ${select('Équipe preneuse','taker',g.teams.map(t=>[t.id,t.name]),meta.taker||g.teams[0].id)}
  ${field('Contrat','contract',meta.contract??'80','inputmode="numeric" placeholder="80" maxlength="20" required')}
  <div><div class="field-label">Atout</div><div class="suits">${suits.map(([id,symbol,name])=>`<label class="suit-chip ${['hearts','diamonds'].includes(id)?'red':''}" title="${name}"><input type="radio" name="suit" value="${id}" aria-label="${name}" ${(meta.suit||'spades')===id?'checked':''}><span>${symbol}</span></label>`).join('')}</div></div>
@@ -95,7 +101,7 @@ export function roundForm(g,r=null){
 }
 export function roundHistory(g){
  const coin=g.module==='coinche', name=coin?'Donne':'Manche';const p=Object.fromEntries(participants(g).map(p=>[p.id,p.name]));
- const rows=g.rounds.map((r,i)=>`<div class="round-row"><div class="grow"><strong>${name} ${i+1}</strong>${coin?`<p>${esc(r.meta.contract||'')} ${esc(suitName(r.meta.suit||''))} · ${esc(r.meta.result||'')}</p>`:''}<p>${Object.entries(r.points).map(([id,n])=>esc(p[id]||'Ancien joueur')+' : '+(n>=0?'+':'')+fmt(n)).join(' · ')}</p></div>${iconBtn('edit-round','Modifier '+name+' '+(i+1),'edit',r.id,'')}${iconBtn('delete-round','Supprimer '+name+' '+(i+1),'trash',r.id,'')}</div>`).reverse().join('');
+ const rows=g.rounds.map((r,i)=>`<div class="round-row"><div class="grow"><strong>${name} ${i+1}</strong>${coin?`<p>${r.meta.guided?dealSummary(g,r.meta):esc(r.meta.contract||'')+' '+esc(suitName(r.meta.suit||''))+' · '+esc(r.meta.result||'')}</p>${r.meta.guided?`<p class="muted">Distribution : ${esc(r.roster.find(x=>x.id===r.meta.dealerId)?.name||g.players.find(x=>x.id===r.meta.dealerId)?.name||'Joueur')}${r.meta.beloteTeams?.length?' · Belote : '+r.meta.beloteTeams.map(id=>esc(p[id]||'Équipe')).join(', '):''}${r.meta.declarations?' · '+esc(r.meta.declarations):''}</p>`:''}`:''}<p>${r.meta.passed?'Aucun point marqué':Object.entries(r.points).map(([id,n])=>esc(p[id]||'Ancien joueur')+' : '+(n>=0?'+':'')+fmt(n)).join(' · ')}</p></div>${r.meta.passed?'':iconBtn('edit-round','Modifier '+name+' '+(i+1),'edit',r.id,'')}${iconBtn('delete-round','Supprimer '+name+' '+(i+1),'trash',r.id,'')}</div>`).reverse().join('');
  return `<div class="stack">${rows||'<div class="empty">Aucune manche enregistrée.</div>'}${g.adjustments.length?'<h3>Ajustements de score</h3>'+g.adjustments.map(a=>`<div class="round-row"><div class="grow"><strong>${esc(p[a.participantId])} · ${a.delta>=0?'+':''}${fmt(a.delta)}</strong><p>${dateFmt(a.at)}</p></div>${iconBtn('delete-adjust','Supprimer cet ajustement','trash',a.id,'')}</div>`).join(''):''}</div>`;
 }
 export function timerView(t,settings){

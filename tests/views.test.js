@@ -6,6 +6,8 @@ import {makeGame,recordRound} from '../src/core/model.js';
 import {emptyState} from '../src/core/storage.js';
 import {generic} from '../src/games/generic/index.js';
 import {coinche} from '../src/games/coinche/index.js';
+import {contractForm,resultForm} from '../src/games/coinche/views.js';
+import {startDonne} from '../src/games/coinche/flow.js';
 import {timerDefault} from '../src/core/timer.js';
 
 test('views render home, configurations, scoring and history without throwing',()=>{
@@ -19,11 +21,20 @@ test('views render home, configurations, scoring and history without throwing',(
 test('coinche view exposes six atouts, manual scoring and both announcements profiles',()=>{
  let d=coinche.initial(),g=makeGame(d);
  assert.match(configView(d),/Sans annonces/);
- assert.match(gameView(g,'order',timerDefault()),/Mode provisoire/);
- for(const id of ['spades','hearts','clubs','diamonds','all','none'])assert.ok(roundForm(g).includes('value="'+id+'"'));
- assert.ok(!roundForm(g).includes('name="declarations"'));
+ assert.match(configView(d),/Premier donneur/);
+ assert.match(gameView(g,'order',timerDefault()),/distribution/i);
+ const form=contractForm(g);
+ for(const id of ['spades','hearts','clubs','diamonds','all','none','normal','coinche','surcoinche'])assert.ok(form.includes('value="'+id+'"'));
+ assert.match(form,/Tout le monde passe/);
+ startDonne(g,{taker:g.teams[0].id,contract:'100',suit:'all',multiplier:'coinche'});
+ assert.match(gameView(g,'order',timerDefault()),/Saisir les points/);
+ assert.match(resultForm(g),/Points finaux à ajouter/);
+ assert.ok(!resultForm(g).includes('name="declarations"'));
  g.settings.announcements='with';
- assert.ok(roundForm(g).includes('name="declarations"'));
+ assert.ok(resultForm(g).includes('name="declarations"'));
+ const legacy=coinche.initial();delete legacy.settings.firstDealerId;
+ assert.match(gameView(makeGame(legacy),'order',timerDefault()),/Saisie manuelle/);
+ assert.match(roundForm(makeGame(legacy)),/Saisie manuelle/);
 });
 test('PWA manifest and service worker reference existing local files',()=>{
  const root=new URL('../',import.meta.url),manifest=JSON.parse(readFileSync(new URL('manifest.webmanifest',root),'utf8'));

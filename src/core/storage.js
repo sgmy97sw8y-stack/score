@@ -1,5 +1,6 @@
 import {SCHEMA,finite,clone} from './model.js';
 import {PROFILE_COLORS,assertUniqueProfiles} from './profiles.js';
+import {isGuidedCoinche,assertDealerOrder,checkedContract} from '../games/coinche/flow.js';
 const KEY='score.local.v1';
 export function emptyState(){return {version:SCHEMA,games:[],profiles:[],settings:{sound:true,vibrate:true},timer:null};}
 export function load(storage=globalThis.localStorage) {
@@ -25,7 +26,14 @@ function validateGame(g) {
   if(!g.players.every(p=>p.profileId===undefined||p.profileId===null||id(p.profileId)))throw new Error('Profil invalide.');
   assertUniqueProfiles(g.players);
   if(g.module==='coinche'&&(!g.settings.teamMode||g.players.length!==4||g.teams.length!==2||!['with','without'].includes(g.settings.announcements)||g.teams.some(t=>g.players.filter(p=>p.teamId===t.id).length!==2)))throw new Error('Configuration coinche invalide.');
+  if(g.module==='coinche'&&g.settings.firstDealerId!==undefined){if(!isGuidedCoinche(g))throw new Error('Premier donneur invalide.');assertDealerOrder(g);}
+  if(g.pendingDonne!==undefined){if(!object(g.pendingDonne)||g.pendingDonne.guided!==true||g.pendingDonne.passed!==false||!g.players.some(p=>p.id===g.pendingDonne.dealerId))throw new Error('Donne en cours invalide.');checkedContract(g,g.pendingDonne,g.pendingDonne.dealerId);}
   if(!unique(g.rounds)||!g.rounds.every(r=>object(r)&&id(r.id)&&date(r.at)&&object(r.points)&&Object.entries(r.points).every(([pid,n])=>participantIds.has(pid)&&finite(n)&&Math.abs(n)<=1e14)&&Array.isArray(r.roster)&&r.roster.every(p=>object(p)&&id(p.id)&&str(p.name))&&object(r.meta)))throw new Error('Manches invalides.');
+  for(const r of g.rounds)if(r.meta.guided===true&&g.module==='coinche'){
+    if(!isGuidedCoinche(g)||typeof r.meta.passed!=='boolean'||!g.players.some(p=>p.id===r.meta.dealerId)||g.teams.some(t=>!Object.hasOwn(r.points,t.id)||!Number.isSafeInteger(r.points[t.id])||r.points[t.id]<0))throw new Error('Donne guidée invalide.');
+    if(r.meta.passed){if(Object.values(r.points).some(n=>n!==0))throw new Error('Une passe ne marque aucun point.');}
+    else{checkedContract(g,r.meta,r.meta.dealerId);if(!Array.isArray(r.meta.beloteTeams)||new Set(r.meta.beloteTeams).size!==r.meta.beloteTeams.length||r.meta.beloteTeams.some(id=>!teamIds.has(id))||!str(r.meta.declarations))throw new Error('Informations de donne invalides.');}
+  }
   if(!unique(g.adjustments)||!g.adjustments.every(a=>object(a)&&id(a.id)&&participantIds.has(a.participantId)&&date(a.at)&&finite(a.delta)&&Math.abs(a.delta)<=1e14))throw new Error('Corrections invalides.');
   // Undo snapshots are validated independently, not trusted as executable content.
   if(Array.isArray(g.undo)){if(g.undo.length>20)throw new Error('Historique d’annulation invalide.');for(const snap of g.undo){if(!object(snap)||snap.undo!==undefined||snap.id!==g.id)throw new Error('Annulation invalide.');validateGame(snap);}}else if(g.undo!==undefined)throw new Error('Annulation invalide.');

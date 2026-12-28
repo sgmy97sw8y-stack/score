@@ -1,17 +1,11 @@
-# Coinche — profil à valider
+# Coinche — saisie manuelle, parcours guidé
 
-Le prototype accepte uniquement les points finaux saisis manuellement pour chaque équipe, avec les métadonnées de la donne. Aucun barème automatique n'est prétendu exact. Les historiques créés avec le profil manual-preview-1 doivent conserver leur valeur.
+Décision utilisateur du 28/12/2026 : **pas de calcul automatique du contrat**. Les joueurs calculent leurs points comme ils le souhaitent et saisissent les scores finaux. Score. additionne exactement ces valeurs. Le mode avec ou sans annonces conserve ses informations, sans effet automatique sur les scores.
 
-## Décisions à faire confirmer
-
-- Total et valeur des cartes : atout classique, tout-atout, sans-atout ; dernier pli.
-- Contrats autorisés, pas d'enchère, capot.
-- Réussite d'un contrat : seuil, arrondis, égalité, annonces.
-- Points attribués aux deux équipes si réussi/chuté ; valeur du contrat.
-- Annonces : types, valeurs, priorités et égalités, comptage des deux équipes.
-- Belote-rebelote (avec/sans annonces et selon atout).
-- Coinche et surcoinche : multiplicateurs et périmètre.
-- Capot, cas particuliers, arrondis et seuil/condition de victoire.
-- Exemples chiffrés validés pour chaque combinaison importante.
-
-Après validation, écrire un moteur pur avec un identifiant de profil stable et des tests chiffrés ; ne pas recalculer les anciens scores manuels.
+- Quatre joueurs, ordre alterné et premier donneur choisi. Après une donne enregistrée ou une passe, le joueur suivant distribue ; une annulation de donne en cours ne change pas le donneur.
+- Équipe preneuse indépendante du donneur. Contrat positif ou capot, atout parmi six possibilités, normal/coinché/surcoinché. Le contrat validé reste enregistré tant que les résultats ne sont pas saisis.
+- Belote-rebelote facultative par équipe (pas de champ en sans-atout), note d’annonces si activées. Aucun de ces champs ne bonifie ni multiplie les points.
+- Saisir les deux scores finaux, entiers positifs ou zéro, puis valider : les totaux sont incrémentés. Correction d'une donne ou d'un total toujours possible.
+- Toute passe est enregistrée avec zéro pour chaque équipe. Une partie ne comportant que des passes n'est pas classée pour les statistiques.
+- Les parties antérieures sans premier donneur conservent leur ancienne saisie manuelle et leurs données.
+- Aucun futur moteur automatique sans nouvelle demande explicite et validation détaillée d’un barème.

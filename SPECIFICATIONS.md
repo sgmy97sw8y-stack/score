@@ -1,7 +1,7 @@
 # Score. — Cahier des charges V1
 
 **Version :** 1.1 — 28 décembre 2026  
-**Statut :** périmètre et direction artistique validés ; règles détaillées de la coinche à valider avant implémentation définitive.
+**Statut :** périmètre et direction artistique validés ; coinche en saisie manuelle des points finaux, avec rotation guidée.
 
 ## 1. Vision et périmètre
 
@@ -20,7 +20,7 @@ L'application est une PWA mobile-first : installable sur iPhone/iPad et Android,
 ### Accueil
 - Logo « score. » en minuscules avec point final, identité de marque « Score. ».
 - Grandes cartes horizontales empilées, une par jeu ; pas de grille Bento asymétrique.
-- Cartes initiales : Jeux de société (rose, texte orange lisible) et Coinche (jaune mangue, texte vert profond).
+- Cartes initiales : Jeux de société (rose, texte bleu électrique) et Coinche (jaune mangue, texte vert profond).
 - Quand une partie est en cours, proposer de la reprendre en haut de la liste sans masquer la possibilité d'en démarrer une autre.
 - Navigation inférieure flottante, arrondie : Jeux, Joueurs, Historique, Réglages.
 - Minuteur accessible depuis chaque partie et, si pertinent, depuis les réglages/accueil.
@@ -113,28 +113,19 @@ Fonctionnalités communes, adaptées aux règles du module :
 
 ## 6. Module Coinche
 
-### Paramètres et saisie
-- Quatre joueurs, deux équipes de deux ; ordre autour de la table et noms modifiables.
-- Choisir une partie avec annonces ou sans annonces, score cible paramétrable (valeur par défaut à valider).
-- Saisie de l'équipe preneuse, niveau du contrat, atout (♠, ♥, ♣, ♦, tout-atout, sans-atout), points réalisés et éventuellement points adverses ; annoncer résultat calculé.
-- Capot, coinche, surcoinche, belote-rebelote et annonces selon le mode ; champs conditionnels pertinents.
-- Vérification des entrées au regard du profil de règles. Prévisualiser les points des deux équipes avant validation.
-- Journal des donnes, contrats et résultats ; correction d'une donne avec recalcul, annulation et ajustement manuel traçable.
-- Afficher progression vers la victoire et indiquer les donnes en cours/dernières donnes.
-- Ne pas appeler un moteur « validé » avant accord explicite de l'utilisateur.
+### Partie et rotation
+- Quatre joueurs, deux équipes de deux ; ordre réel autour de la table, alternativement une personne de chaque équipe. Noms et ordre modifiables.
+- Choisir le premier donneur parmi les quatre joueurs ; son équipe est identifiée. Après chaque donne terminée, passer au joueur suivant, donc à l’autre équipe.
+- Choisir une partie avec ou sans annonces et un score cible modifiable.
+- L’équipe qui distribue et l’équipe preneuse sont indépendantes.
 
-### Règles à valider AVANT de figer le moteur
-Créer `games/coinche/RULES.md` et faire confirmer une grille complète :
-1. Barèmes de cartes, total de points selon atout classique, tout-atout et sans-atout ; dernier pli.
-2. Contrats autorisés, pas d'enchère, capot et éventuels autres contrats spéciaux.
-3. Condition exacte de réussite (égalité avec contrat, arrondis, points réels, annonces incluses ou non).
-4. Calcul des deux équipes pour contrat réussi ou chuté, y compris répartition des points et valeur du contrat.
-5. Belote-rebelote avec/sans annonces et selon les atouts ; annonces, priorité, égalités et attribution.
-6. Coinche/surcoinche : multiplicateurs, quelle partie du score multiplie, effet sur annonces et belote.
-7. Capot, capot subi, cas particuliers, arrondis et corrections.
-8. Seuil de victoire, égalité finale, possibilité de dépasser le seuil et fin de partie.
-9. Exemples chiffrés validés pour tous les cas, notamment tout-atout, sans-atout, annonce, sans annonce, réussite, chute, coinche, surcoinche et capot.
-Séparer le moteur pur des vues. Versionner le profil de règles dans chaque partie afin que les archives ne changent pas après une modification future. En attendant la validation, un prototype de l'interface est possible, mais aucune formule arbitraire ne doit être publiée comme définitive.
+### Une donne en deux étapes
+1. Avant de jouer : indiquer l’équipe preneuse, le contrat (valeur libre positive ou capot, avec raccourcis), l’atout (pique, cœur, trèfle, carreau, tout-atout, sans-atout) et le type normal/coinché/surcoinché. Valider le contrat ; la donne reste en cours, même après fermeture.
+2. Après avoir joué : signaler, au choix, la belote-rebelote et une note d’annonces en mode avec annonces ; entrer directement les points finaux de chaque équipe, déjà calculés par les joueurs. Afficher les nouveaux totaux, puis valider.
+- Si tout le monde passe : enregistrer la donne sans point et passer au donneur suivant. En cas d’annulation d’une donne en cours, le même donneur conserve la distribution.
+- Afficher les scores, la progression vers l’objectif, le donneur et le dernier contrat. Historique des donnes, corrections de points, annulation et ajustements manuels.
+- **Décision utilisateur : aucun calcul automatique du contrat.** Ne jamais appliquer de barème, bonus, arrondi ou multiplicateur aux nombres saisis. Additionner strictement les points finaux. Les autres informations sont des annotations.
+- Les anciennes parties coinche créées avant le parcours guidé gardent leurs scores et leur interface de saisie manuelle. Ne pas recalculer leur historique.
 
 ## 7. Chronomètre et minuteur
 
@@ -214,7 +205,7 @@ score/
 | Accueil | Deux modules accessibles ; historique, réglages, reprise et navigation utilisables au tactile. |
 | Configuration | Noms et ordre modifiés sans changement de scores ; équipes fonctionnelles et contraintes spécifiques respectées. |
 | Compteur générique | Saisie positive/négative/nulle, correction ancienne manche, ajustement et annulation ; calculs exacts ; classement ascendant/descendant et égalités. |
-| Coinche | Tests chiffrés couvrant toutes les variantes validées et les cas limites ; affichage avant validation ; aucune formule non approuvée. |
+| Coinche | Tests de rotation, reprise de donne, passe, annulation, correction et addition exacte des scores saisis ; aucune application du barème de contrat. |
 | Historique | Reprise après actualisation et fermeture ; détail, correction, revanche, suppression confirmée, export/import sans écrasement silencieux. |
 | Timer | Pause/reprise, précision au retour au premier plan, fin de compte à rebours visuelle et son lorsque possible, signalement des limites iOS. |
 | PWA | Installation iPhone/Android vérifiée lorsque des appareils sont disponibles ; après chargement initial, parcours et sauvegarde hors connexion ; mise à jour sans perte. |
@@ -228,14 +219,14 @@ score/
 2. Développer une maquette fonctionnelle de l'accueil et des composants communs ; valider le rendu.
 3. Développer le compteur générique, la gestion des joueurs/équipes et les premières sauvegardes.
 4. Finaliser l'historique, les corrections, l'export/import et le minuteur.
-5. Faire valider les règles de coinche à l'aide d'une fiche et d'exemples chiffrés ; implémenter et tester le module.
+5. Implémenter et tester le parcours de coinche à saisie manuelle, en deux étapes.
 6. Intégrer manifeste, icônes, service worker et aide à l'installation ; tester les parcours, hors ligne et la compatibilité.
 7. Présenter la version fonctionnelle au propriétaire. Après validation, publier sur GitHub Pages, fournir l'URL et le guide d'installation Apple/Android.
 8. Maintenir les modules et la documentation à chaque version.
 
 ### Décisions restant ouvertes
-- Règles et seuil de victoire exacts de la coinche, avec et sans annonces, tout-atout/sans-atout.
+- Seuil de victoire de la coinche laissé paramétrable ; règles de contrat gérées par les joueurs.
 - Typographie DM Sans Bold et illustrations pop rétro B validées ; vérifier leur lisibilité sur appareil réel.
 - Tests sur appareils iOS/Android réels si disponibles.
 
-Aucune de ces décisions ne bloque la construction du socle et du compteur générique. Les règles de la coinche bloquent uniquement sa validation définitive et la publication d'une V1 complète.
+La validation sur appareils réels demeure nécessaire avant la publication définitive.

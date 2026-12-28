@@ -30,8 +30,9 @@ function resultFor(game,p) {
   const active=p.active!==false;
   const targetId=game.settings.teamMode?p.teamId:p.id;
   const ranks=ranking(game,true), result=ranks.find(r=>r.id===targetId);
-  const hasScores=game.rounds.some(r=>Object.hasOwn(r.points,targetId))||game.adjustments.some(a=>a.participantId===targetId);
-  const scored=ranks.filter(r=>game.rounds.some(round=>Object.hasOwn(round.points,r.id))||game.adjustments.some(a=>a.participantId===r.id)).length>=2;
+  const scoredRounds=game.module==='coinche'?game.rounds.filter(r=>!r.meta?.passed):game.rounds;
+  const hasScores=scoredRounds.some(r=>Object.hasOwn(r.points,targetId))||game.adjustments.some(a=>a.participantId===targetId);
+  const scored=ranks.filter(r=>scoredRounds.some(round=>Object.hasOwn(round.points,r.id))||game.adjustments.some(a=>a.participantId===r.id)).length>=2;
   if(!game.endedAt)return {outcome:'ongoing',score:null,rank:null};
   // A player withdrawn from the game is recorded as participation but has no classified result.
   if(!active||!result||!hasScores||!scored||ranks.length<2)return {outcome:'unclassified',score:null,rank:null};

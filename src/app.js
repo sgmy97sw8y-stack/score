@@ -6,6 +6,8 @@ import {esc,fmt,icon,action} from './core/dom.js';
 import {homeView,configView,gameView,historyView,historyList,settingsView,roundForm,roundHistory,timerView,nav} from './components/views.js';
 import {newProfile,attachProfile,assertUniqueProfiles,profileTheme} from './core/profiles.js';
 import {profileList,profileDetails,profileForm} from './components/profiles-view.js';
+import {isGuidedCoinche,assertDealerOrder,startDonne,cancelDonne,passDonne,recordDonne} from './games/coinche/flow.js';
+import {contractForm,resultForm} from './games/coinche/views.js';
 const app=document.querySelector('#app'), sheet=document.querySelector('#sheet'), sheetContent=document.querySelector('#sheet-content'),toast=document.querySelector('#toast');
 let state,storageBlocked=false;
 try {state=load();} catch(err){state=emptyState();storageBlocked=true;console.error(err);}
@@ -51,6 +53,7 @@ function syncDraft(){
  const f=document.querySelector('#config-form');if(!f)return;
  draft.name=f.elements.name.value;
  const a=f.elements.announcements;if(a)draft.settings.announcements=a.value;
+ if(f.elements.firstDealerId)draft.settings.firstDealerId=f.elements.firstDealerId.value;
  const mode=f.elements.teamMode;if(mode)draft.settings.teamMode=mode.value==='true';
  const win=f.elements.win;if(win)draft.settings.win=win.value;
  for(const key of ['target','maxRounds'])if(f.elements[key]){const v=f.elements[key].value;draft.settings[key]=v===''?null:Number(v);}
@@ -72,6 +75,7 @@ function validateDraft(){
   if(draft.players.some(p=>p.active&&!activeTeams.some(t=>t.id===p.teamId)))throw new Error('Affecte chaque joueur actif à une équipe active.');
  }else if(!editing){draft.teams=[];draft.players.forEach(p=>p.teamId=null);}
  if(draft.module==='coinche'&&(draft.players.length!==4||draft.teams.length!==2||draft.teams.some(t=>draft.players.filter(p=>p.teamId===t.id).length!==2)))throw new Error('La coinche nécessite deux équipes de deux joueurs.');
+ assertDealerOrder(draft);
 }
 function addConfig(module){draft=gameById(module)?.initial();if(!draft)return;editing=false;setRoute('config');}
 function editGame(){const g=current();if(!g)return;draft=clone({module:g.module,name:g.name,players:g.players,teams:g.teams,settings:g.settings});editing=true;setRoute('config',g.id);}
@@ -100,7 +104,12 @@ function saveProfile(form){
 }
 function playerMove(id,delta){configChange(()=>{const i=draft.players.findIndex(p=>p.id===id),j=i+delta;if(j>=0&&j<draft.players.length){[draft.players[i],draft.players[j]]=[draft.players[j],draft.players[i]];}});}
 function showRounds(){const g=current();if(g)openSheet(g.module==='coinche'?'Les donnes.':'Les manches.',roundHistory(g),'rounds');}
-function showRound(id=null){const g=current();if(!g)return;const r=g.rounds.find(r=>r.id===id);if(!r&&!participants(g,true).length){flash('Ajoute un participant actif.');return;}
+function showCoincheContract(){const g=current();if(g&&isGuidedCoinche(g)&&!g.endedAt)openSheet(g.pendingDonne?'Modifier le contrat.':'Nouvelle donne.',contractForm(g),'coinche-contract');}
+function showCoincheResults(id=null){const g=current(),r=id?g?.rounds.find(r=>r.id===id):null;if(!g||!isGuidedCoinche(g)||!(r? r.meta.guided&&!r.meta.passed : g.pendingDonne&&!g.endedAt))return;openSheet(r?'Corriger les points.':'Points de la donne.',resultForm(g,r),'coinche-results');}
+function saveCoincheContract(f){const g=current();try{const data=new FormData(f);startDonne(g,{taker:data.get('taker'),contract:data.get('contract'),suit:data.get('suit'),multiplier:data.get('multiplier')});persist();closeSheet();render();flash('Contrat enregistré.');}catch(e){document.querySelector('#coinche-contract-error').textContent=e.message;}}
+function saveCoincheResults(f){const g=current();try{const data=new FormData(f),values=Object.fromEntries(g.teams.map(t=>[t.id,data.get('points-'+t.id)]));recordDonne(g,values,{roundId:f.dataset.roundId||null,beloteTeams:data.getAll('beloteTeams'),declarations:data.get('declarations')||''});persist();closeSheet();render();flash(f.dataset.roundId?'Points corrigés.':'Points enregistrés.');}catch(e){document.querySelector('#coinche-result-error').textContent=e.message;}}
+function refreshDealerOptions(){if(route!=='config'||!isGuidedCoinche(draft))return;syncDraft();const select=document.querySelector('#firstDealerId');if(!select)return;for(const opt of select.options){const p=draft.players.find(p=>p.id===opt.value);if(p)opt.textContent=p.name+' — '+(draft.teams.find(t=>t.id===p.teamId)?.name||'Équipe');}}
+function showRound(id=null){const g=current();if(!g)return;const r=g.rounds.find(r=>r.id===id);if(isGuidedCoinche(g)&&(!r||r.meta.guided)){if(r){showCoincheResults(id);return;}if(g.pendingDonne)showCoincheResults();else showCoincheContract();return;}if(!r&&!participants(g,true).length){flash('Ajoute un participant actif.');return;}
  openSheet(r?'Corriger.':g.module==='coinche'?'Nouvelle donne.':'Nouvelle manche.',roundForm(g,r),'round');
 }
 function saveRound(form){
@@ -132,8 +141,10 @@ setInterval(timerTick,250);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){timerTick();requestWake();}});
 function exportData(){const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='score-sauvegarde-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);flash('Sauvegarde préparée.');}
 async function importData(file){if(!file)return;try{if(file.size>15*1024*1024)throw new Error('Fichier trop volumineux (15 Mo maximum).');const imported=JSON.parse(await file.text()),merged=mergeImport(state,imported);confirmSheet('Importer les joueurs et les parties ?',`${merged.added} nouvelle(s) partie(s), ${merged.duplicates} doublon(s) de parties, ${merged.profilesAdded} nouveau(x) joueur(s) enregistré(s). Les données existantes ne seront pas écrasées.`,()=>{state=merged.state;persist();render();flash('Import terminé.');},'btn full');}catch(e){flash('Import impossible : '+e.message);}}
-app.addEventListener('input',e=>{if(e.target.matches('[data-history-search]')){query=e.target.value;document.querySelector('#history-results').innerHTML=historyList(state,filter,query);}});
+app.addEventListener('input',e=>{if(e.target.matches('[data-player-name],[data-team-name],[data-player-team]'))refreshDealerOptions();if(e.target.matches('[data-history-search]')){query=e.target.value;document.querySelector('#history-results').innerHTML=historyList(state,filter,query);}});
+document.addEventListener('input',e=>{if(e.target.matches('[data-coinche-score]')){const input=e.target,total=[...sheet.querySelectorAll('[data-coinche-total]')].find(x=>x.dataset.coincheTotal===input.dataset.coincheScore);if(total){const n=Number(input.value);total.textContent=input.value!==''&&Number.isSafeInteger(n)&&n>=0?fmt(Number(input.dataset.base)+n):'—';}}});
 document.addEventListener('change',e=>{
+ if(e.target.matches('[data-player-team]'))refreshDealerOptions();
  if(e.target.matches('[data-setting]')){state.settings[e.target.dataset.setting]=e.target.checked;unlockAudio();persist();}
  if(e.target.matches('[data-player-profile]')&&route==='config'){
   const id=e.target.dataset.playerProfile,value=e.target.value;
@@ -146,10 +157,12 @@ app.addEventListener('dragstart',e=>{const node=e.target.closest('[data-drag-id]
 app.addEventListener('dragover',e=>{if(dragId&&e.target.closest('[data-drag-id]'))e.preventDefault();});
 app.addEventListener('drop',e=>{const target=e.target.closest('[data-drag-id]')?.dataset.dragId;if(!dragId||!target||dragId===target)return;e.preventDefault();configChange(()=>{const i=draft.players.findIndex(p=>p.id===dragId),j=draft.players.findIndex(p=>p.id===target);if(i>=0&&j>=0)draft.players.splice(j,0,draft.players.splice(i,1)[0]);});dragId=null;});
 app.addEventListener('dragend',()=>dragId=null);
-document.addEventListener('submit',e=>{const f=e.target;if(!['config-form','round-form','adjust-form','timer-duration','profile-form'].includes(f.id))return;e.preventDefault();
+document.addEventListener('submit',e=>{const f=e.target;if(!['config-form','round-form','adjust-form','timer-duration','profile-form','coinche-contract-form','coinche-result-form'].includes(f.id))return;e.preventDefault();
  if(f.id==='config-form')saveConfig();
  if(f.id==='profile-form')saveProfile(f);
  if(f.id==='round-form')saveRound(f);
+ if(f.id==='coinche-contract-form')saveCoincheContract(f);
+ if(f.id==='coinche-result-form')saveCoincheResults(f);
  if(f.id==='adjust-form'){try{adjust(current(),f.dataset.id,parsePoints(f.elements.adjust.value));persist();closeSheet();render();flash('Score corrigé.');}catch(e){document.querySelector('#adjust-error').textContent=e.message;}}
  if(f.id==='timer-duration'){const m=Number(f.elements.minutes.value),s=Number(f.elements.seconds.value);if(!Number.isInteger(m)||!Number.isInteger(s)||m<0||m>1440||s<0||s>59||m+s===0){document.querySelector('#timer-error').textContent='Choisis une durée positive.';return;}changeTimer(t=>{reset(t);t.duration=(m*60+s)*1000;});}
 });
@@ -175,6 +188,11 @@ document.addEventListener('click',e=>{
   case'deactivate-team':case'activate-team':configChange(()=>{let t=draft.teams.find(t=>t.id===id);if(t)t.active=a==='activate-team';});break;
   case'sort-order':sort='order';render();break;case'sort-ranking':sort='ranking';render();break;
   case'new-round':showRound();break;case'edit-round':showRound(id);break;
+  case'coinche-contract':showCoincheContract();break;
+  case'coinche-results':showCoincheResults();break;
+  case'coinche-contract-value':{const input=document.querySelector('#coinche-contract-form #contract');if(input)input.value=id;break;}
+  case'coinche-pass':confirmSheet('Tout le monde passe ?','Aucun point ne sera marqué. La distribution passe au joueur suivant.',()=>{try{passDonne(g);persist();render();flash('Donne passée.');}catch(err){flash(err.message);}},'btn full');break;
+  case'coinche-cancel':confirmSheet('Annuler cette donne ?','Aucun point ne sera ajouté. Le même donneur reste en place.',()=>{cancelDonne(g);persist();render();flash('Donne annulée.');},'btn full');break;
   case'skip-score':{const input=[...sheet.querySelectorAll('[data-points]')].find(x=>x.dataset.points===id);if(input){input.disabled=!input.disabled;b.textContent=input.disabled?'Passé':'Passer';b.setAttribute('aria-pressed',String(input.disabled));}break;}
   case'adjust-score':showAdjust(id);break;
   case'show-rounds':showRounds();break;
