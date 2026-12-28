@@ -1,6 +1,16 @@
 import {uid,now,ranking,normalizeNumber} from './model.js';
 
 export const PROFILE_COLORS=['pink','ice','yellow','pistachio','lilac','peach'];
+// Each choice pairs the profile's actual background with a tested dark foreground.
+export const PROFILE_THEMES={
+ pink:{bg:'#FFB3CD',fg:'#2429D9'},
+ ice:{bg:'#CBE5EE',fg:'#2429D9'},
+ yellow:{bg:'#FFBF18',fg:'#173F32'},
+ pistachio:{bg:'#DCE8AE',fg:'#173F32'},
+ lilac:{bg:'#E8E7FF',fg:'#2429D9'},
+ peach:{bg:'#FFD8BD',fg:'#680B20'}
+};
+export const profileTheme=color=>PROFILE_THEMES[color]||PROFILE_THEMES.pink;
 export function newProfile(name,color='pink') {
   name=String(name).trim();
   if(!name||name.length>80)throw new Error('Choisis un prénom ou un pseudo (80 caractères maximum).');

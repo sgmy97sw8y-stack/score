@@ -4,7 +4,7 @@ import {load,save,emptyState,mergeImport,validateState} from './core/storage.js'
 import {timerDefault,remaining,start,pause,reset,tick,formatTime} from './core/timer.js';
 import {esc,fmt,icon,action} from './core/dom.js';
 import {homeView,configView,gameView,historyView,historyList,settingsView,roundForm,roundHistory,timerView,nav} from './components/views.js';
-import {newProfile,attachProfile,assertUniqueProfiles} from './core/profiles.js';
+import {newProfile,attachProfile,assertUniqueProfiles,profileTheme} from './core/profiles.js';
 import {profileList,profileDetails,profileForm} from './components/profiles-view.js';
 const app=document.querySelector('#app'), sheet=document.querySelector('#sheet'), sheetContent=document.querySelector('#sheet-content'),toast=document.querySelector('#toast');
 let state,storageBlocked=false;
@@ -14,10 +14,15 @@ let route='home',activeId=null,draft=null,editing=false,sort='order',query='',fi
 const current=()=>state.games.find(g=>g.id===activeId);
 const flash=(message)=>{toast.textContent=message;clearTimeout(toastTimeout);toastTimeout=setTimeout(()=>toast.textContent='',3600);};
 function persist(){if(storageBlocked){flash('Stockage indisponible : les changements ne sont pas sauvegardés.');return false;}try{save(state);return true;}catch(err){console.error(err);flash('Impossible de sauvegarder. Exporte tes parties pour les conserver.');return false;}}
-function theme(){document.body.dataset.theme=(route==='game'&&current()?.module==='coinche'||route==='config'&&draft?.module==='coinche')?'coinche':'default'; document.querySelector('meta[name=theme-color]').content=document.body.dataset.theme==='coinche'?'#FFF5DF':'#FFF9F0';}
+function theme(){
+ const p=route==='profile'?state.profiles.find(p=>p.id===activeId):null;
+ document.body.dataset.theme=(route==='game'&&current()?.module==='coinche'||route==='config'&&draft?.module==='coinche')?'coinche':'default';
+ if(p)document.body.dataset.profileColor=p.color;else delete document.body.dataset.profileColor;
+ document.querySelector('meta[name=theme-color]').content=p?profileTheme(p.color).bg:(document.body.dataset.theme==='coinche'?'#FFF5DF':'#FFF9F0');
+}
 function render(){
  theme();let html='';
- if(route==='config'&&draft)html=configView(draft,editing,state.profiles);else if(route==='game'&&current())html=gameView(current(),sort,state.timer);else if(route==='history')html=historyView(state,filter,query);else if(route==='settings')html=settingsView(state);else if(route==='players')html=profileList(state,nav('players'));else if(route==='profile'&&state.profiles.find(p=>p.id===activeId))html=profileDetails(state.profiles.find(p=>p.id===activeId),state,nav('players'));else{route='home';html=homeView(state);}
+ if(route==='config'&&draft)html=configView(draft,editing,state.profiles);else if(route==='game'&&current())html=gameView(current(),sort,state.timer,state.profiles);else if(route==='history')html=historyView(state,filter,query);else if(route==='settings')html=settingsView(state);else if(route==='players')html=profileList(state,nav('players'));else if(route==='profile'&&state.profiles.find(p=>p.id===activeId))html=profileDetails(state.profiles.find(p=>p.id===activeId),state,nav('players'));else{route='home';html=homeView(state);}
  app.innerHTML=`<main class="app-shell">${html}</main>`;
  if(storageBlocked){const div=document.createElement('div');div.className='notice';div.textContent='Une sauvegarde locale est illisible ou inaccessible. Score. ne l’écrasera pas. Les changements de cette session restent en mémoire.';app.querySelector('main').prepend(div);}
  if(waitingWorker&&route!=='config'){const update=document.createElement('button');update.className='btn secondary full';update.dataset.action='update-app';update.textContent='Mise à jour disponible · actualiser';app.querySelector('main').append(update);}

@@ -1,5 +1,8 @@
 # Historique
 
+## 0.2.1 — prototype
+- Chaque profil a une page entièrement à sa couleur avec textes contrastés, statistiques coordonnées et carte de score individuelle personnalisée. La couleur d’une équipe reste indépendante.
+
 ## 0.2.0 — prototype
 - Titres et logo DM Sans Bold ; jaune mangue conservé, aucun texte bleu électrique sur jaune.
 - Illustrations pleines pop rétro (style B), zone fixe réservée.

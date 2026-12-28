@@ -3,7 +3,7 @@
 Application de comptage de points multijeux, mobile-first, autonome et installable en PWA.
 
 ## État
-Prototype **0.2.0**, à valider avant publication. Le compteur générique est jouable ; la coinche permet de noter les résultats manuellement en attendant la validation des règles. Ne pas considérer le prototype comme une version finale.
+Prototype **0.2.1**, à valider avant publication. Le compteur générique est jouable ; la coinche permet de noter les résultats manuellement en attendant la validation des règles. Ne pas considérer le prototype comme une version finale.
 
 ## Démarrer en local
 

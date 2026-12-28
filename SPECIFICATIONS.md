@@ -86,7 +86,7 @@ Fonctionnalités communes, adaptées aux règles du module :
 - Couleur/initiales ou autre repère distinctif ; lisibilité toujours assurée indépendamment de la couleur.
 
 ### Répertoire et statistiques des joueurs (ajout validé)
-- Onglet Joueurs : créer, renommer, personnaliser la couleur et archiver/réactiver des profils locaux réutilisables.
+- Onglet Joueurs : créer, renommer, personnaliser la couleur et archiver/réactiver des profils locaux réutilisables. Chaque couleur sélectionnée définit le fond de la page personnelle, la couleur de texte contrastée, les cartes de statistiques et la couleur de la carte de score individuelle ; la couleur d’une équipe reste indépendante.
 - Sélectionner un profil existant (identifiant stable) dans la configuration d’une partie ou créer un profil à cet endroit. Les invités restent possibles ; aucun rattachement automatique par homonymie.
 - Rattacher explicitement un joueur d’une ancienne partie à un profil depuis la modification de la partie. Conserver les anciens noms inscrits dans les manches.
 - Statistiques dérivées des parties terminées : nombre, victoires, défaites, égalités, taux de victoire sur parties classées, parties en cours, résultats récents ; par jeu, distinguer mode individuel et équipe, sens du score, variantes/profil de règles. Moyenne de points par groupe comparable.
