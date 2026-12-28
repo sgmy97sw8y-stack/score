@@ -47,3 +47,4 @@ dialog{border:0;padding:0;background:var(--bg);color:var(--text);width:min(100%,
 @media(min-width:700px){.app-shell{padding-top:32px}.game-card{min-height:190px}.brand{margin-top:20px}.nav{bottom:22px}dialog{border-radius:26px;margin:auto;max-height:88dvh}.score-list{gap:12px}}
 @media(max-width:350px){.app-shell{padding-inline:14px}.score-card{padding-inline:10px}.score-card .avatar{display:none}.game-card .game-title{font-size:2rem}.points-row{grid-template-columns:minmax(0,1fr) 91px 42px}.player-row .control{min-width:30px;width:30px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+.game-card.generic .game-caption{color:#8f2500}
