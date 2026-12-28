@@ -1,5 +1,10 @@
 # Historique
 
+## 0.2.2 — prototype
+- Accueil : logo massif, signature « À vous de jouer. », étoile orange, six couleurs de la palette et damier rose/bleu.
+- Titres éditoriaux en minuscules pour les catégories, cartes de jeu plus expressives et illustrations originales pop rétro reprises dans les en-têtes de configuration et de partie. Coinche : vert forêt et or.
+- Aucun changement des règles, profils, statistiques ou données enregistrées.
+
 ## 0.2.1 — prototype
 - Chaque profil a une page entièrement à sa couleur avec textes contrastés, statistiques coordonnées et carte de score individuelle personnalisée. La couleur d’une équipe reste indépendante.
 

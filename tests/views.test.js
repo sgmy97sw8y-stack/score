@@ -32,3 +32,21 @@ test('PWA manifest and service worker reference existing local files',()=>{
  const sw=readFileSync(new URL('sw.js',root),'utf8'), files=sw.match(/const FILES=\[(.*?)\]/s)[1].match(/'[^']+'/g).map(s=>s.slice(1,-1));
  for(const file of files)assert.ok(existsSync(new URL(file,root)),file);
 });
+test('pop-retro brand and dedicated game title blocks are reused consistently',()=>{
+ const home=homeView(emptyState());
+ assert.match(home,/À vous de jouer\./);
+ assert.match(home,/brand-colors/);
+ assert.match(home,/brand-checker/);
+ assert.match(home,/brand-spark/);
+ const genericDraft=generic.initial(); genericDraft.name='Skyjo & amis';
+ const coincheDraft=coinche.initial();
+ for(const [draft,art,style] of [[genericDraft,'pop-dice','generic'],[coincheDraft,'pop-cards','coinche']]){
+  assert.match(configView(draft),new RegExp('module-hero '+style+' module-display'));
+  assert.ok(configView(draft).includes(art));
+  const game=gameView(makeGame(draft),'order',timerDefault());
+  assert.match(game,new RegExp('module-hero '+style));
+  assert.ok(game.includes(art));
+ }
+ assert.match(gameView(makeGame(genericDraft),'order',timerDefault()),/Skyjo &amp; amis\./);
+ assert.match(configView(genericDraft,true),/Modifier la partie/);
+});

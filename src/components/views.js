@@ -10,12 +10,21 @@ const btn=(a,t,cls='btn',id='')=>action(a,t,{cls,id});
 const iconBtn=(a,t,i,id='',cls='btn secondary icon')=>action(a,t,{cls,id,attrs:`aria-label="${esc(t)}" title="${esc(t)}"`,body:icon(i)});
 export function nav(active){return `<nav class="nav" aria-label="Navigation principale">${[['home','Jeux','home'],['players','Joueurs','users'],['history','Historique','history'],['settings','Réglages','settings']].map(([a,t,i])=>action(a,t,{attrs:active===a?'aria-current="page"':'',body:icon(i)+`<span>${t}</span>`})).join('')}</nav>`;}
 export function topbar(back='home',more=''){return `<div class="topbar">${action(back,'Retour',{cls:'back',body:icon('back',19)+' Retour'})}<div class="tools">${more}</div></div>`;}
+// Original pop-retro game marks, shared between home, setup and score screens.
+function gameArt(id){
+ const art=id==='generic'?'<span class="pop-dice"><span class="die die-one"><i></i><i></i></span><span class="die die-two"><i></i></span></span>':id==='coinche'?'<span class="pop-cards"><span>♠</span><span>♥</span></span>':'';
+ return art?`<span class="art" aria-hidden="true">${art}</span>`:'';
+}
+function gameTitle(id,title){return id==='generic'?'Jeux de<br>société.':esc(title);}
+function moduleHero(id,title,detail='',isModuleTitle=false){
+ return `<header class="module-hero ${id==='coinche'?'coinche':'generic'}${isModuleTitle?' module-display':''}"><div class="module-copy">${detail?`<p class="module-kicker">${esc(detail)}</p>`:''}<h1>${isModuleTitle?gameTitle(id,title):esc(title)}</h1></div>${gameArt(id)}</header>`;
+}
 export function homeView(state){
  const active=state.games.filter(g=>!g.endedAt).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt));
- return `<header class="brand"><div><h1>score.</h1><p>À vous de jouer !</p></div><div class="spark" aria-hidden="true">✦</div></header>
+ return `<header class="brand"><div class="brand-lockup"><div><h1>score.</h1><p>À vous de jouer.</p></div><span class="brand-spark" aria-hidden="true"></span></div><div class="brand-colors" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="brand-checker" aria-hidden="true"></div></header>
  ${active.length?`<button class="resume-card" data-action="open-game" data-id="${esc(active[0].id)}"><div class="grow"><small>Partie en cours · ${active[0].rounds.length} manche${active[0].rounds.length===1?'':'s'}</small><strong>Reprendre ${esc(active[0].name)}</strong></div>${icon('arrow')}</button>`:''}
- <section aria-label="Jeux disponibles">${games.map(g=>`<button class="game-card ${g.id}" data-action="new-game" data-id="${g.id}"><span class="art" aria-hidden="true">${g.id==='generic'?'<span class="pop-dice"><span class="die die-one"><i></i><i></i></span><span class="die die-two"><i></i></span></span>':'<span class="pop-cards"><span>♠</span><span>♥</span></span>'}</span><span class="game-title">${g.id==='generic'?'Jeux de<br>société.':esc(g.title)}</span><span class="game-caption">${esc(g.description)}</span><span class="corner">${icon('arrow',25)}</span></button>`).join('')}</section>
- <div class="vspace"></div><button class="btn secondary full" data-action="timer">${icon('clock')} Minuteur et chronomètre</button>${nav('home')}`;
+ <section aria-label="Jeux disponibles">${games.map(g=>`<button class="game-card ${g.id}" data-action="new-game" data-id="${g.id}">${gameArt(g.id)}<span class="game-title">${gameTitle(g.id,g.title)}</span><span class="game-caption">${esc(g.description)}</span><span class="corner">${icon('arrow',25)}</span></button>`).join('')}</section>
+ <div class="vspace"></div><button class="btn home-timer full" data-action="timer">${icon('clock')} Minuteur et chronomètre</button>${nav('home')}`;
 }
 function playerRows(d,edit,profiles){
  return d.players.map((p,i)=>`<div class="player-config" ${p.active!==false?'draggable="true"':''} data-drag-id="${esc(p.id)}"><div class="player-row ${p.active===false?'inactive':''}"><input aria-label="Joueur ${i+1}" data-player-name="${esc(p.id)}" value="${esc(p.name)}" maxlength="80" placeholder="Prénom" required>
@@ -28,7 +37,7 @@ function teamRows(d,edit){
  return `<div class="list-heading"><h2>Équipes</h2>${d.module==='generic'?btn('add-team','+ Ajouter','btn small ghost'):''}</div><div class="stack">${d.teams.map((t,i)=>`<div class="player-row ${t.active===false?'inactive':''}"><input aria-label="Équipe ${i+1}" data-team-name="${esc(t.id)}" value="${esc(t.name)}" maxlength="80" required>${d.module==='generic'?(t.active===false?btn('activate-team','Réactiver','btn small secondary',t.id):iconBtn(edit?'deactivate-team':'remove-team','Retirer '+t.name,'close',t.id,'control')):''}</div>`).join('')}</div>`;
 }
 export function configView(d,edit=false,profiles=[]){const isCoinche=d.module==='coinche';return `${topbar(edit?'cancel-edit':'home')}
- <header><h1>${edit?'Modifier.':isCoinche?'Coinche.':'Nouvelle partie.'}</h1></header>
+ ${moduleHero(d.module,isCoinche?'Coinche.':'Jeux de société.',edit?'Modifier la partie':'Nouvelle partie',true)}
  <form id="config-form" class="stack" autocomplete="off">
  ${!edit&&isCoinche?'<div class="notice">Prototype : saisie manuelle des points de chaque équipe. Le calcul automatique sera activé après validation des règles.</div>':''}
  ${field('Nom du jeu ou de la partie','name',d.name,'maxlength="100" required placeholder="Ex. Skyjo"')}
@@ -52,7 +61,7 @@ function scoreCards(g,sort,profiles=[]){
 export function gameView(g,sort,timer,profiles=[]){
  const coin=g.module==='coinche', noun=coin?'donne':'manche', last=g.rounds.at(-1), done=!!g.endedAt, ws=winners(g);
  return `${topbar('home',iconBtn('timer','Minuteur','clock','','')+iconBtn('game-menu','Options de partie','more','',''))}
- <div class="score-heading"><h1>${esc(g.name)}${g.name.endsWith('.')?'':'.'}</h1><div class="row between wrap"><small>${done?'Partie terminée':(coin?'Donne':'Manche')+' '+(g.rounds.length+1)} · ${coin?(g.settings.announcements==='with'?'Avec annonces':'Sans annonces'):(g.settings.teamMode?g.teams.filter(p=>p.active).length+' équipes':g.players.filter(p=>p.active).length+' joueurs')}</small><button class="timer-mini" data-action="timer">${icon('clock',17)} <span data-timer-value>${formatTime(remaining(timer),timer.mode==='countdown')}</span></button></div></div>
+ <div class="score-heading">${moduleHero(g.module,g.name+(g.name.endsWith('.')?'':'.'))}<div class="row between wrap"><small>${done?'Partie terminée':(coin?'Donne':'Manche')+' '+(g.rounds.length+1)} · ${coin?(g.settings.announcements==='with'?'Avec annonces':'Sans annonces'):(g.settings.teamMode?g.teams.filter(p=>p.active).length+' équipes':g.players.filter(p=>p.active).length+' joueurs')}</small><button class="timer-mini" data-action="timer">${icon('clock',17)} <span data-timer-value>${formatTime(remaining(timer),timer.mode==='countdown')}</span></button></div></div>
  <div class="vspace"></div>
  ${done?`<div class="victory"><div class="spark">✦</div><small style="color:inherit">${ws.length>1?'Égalité !':'Partie terminée'}</small><h2>${ws.length>1?'Égalité.':'Victoire.'}</h2><p>${ws.map(x=>esc(x.name)).join(' & ')} · ${ws[0]?fmt(ws[0].total):'—'} points</p><div class="vspace"></div>${btn('rematch','Revanche','btn full')}</div><div class="vspace"></div>`:''}
  ${!coin?`<div class="row between"><div class="chips">${action('sort-order','Ordre de jeu',{cls:'chip '+(sort==='order'?'active':''),attrs:`aria-pressed="${sort==='order'}"`})}${action('sort-ranking','Classement',{cls:'chip '+(sort==='ranking'?'active':''),attrs:`aria-pressed="${sort==='ranking'}"`})}</div>${iconBtn('edit-game','Modifier les joueurs','edit','','btn secondary icon')}</div><div class="vspace"></div>`:''}
@@ -69,7 +78,7 @@ export function historyView(state,filter,query){return `<header><h1>Historique.<
 export function settingsView(state){return `<header><h1>Réglages.</h1></header><div class="vspace"></div><div class="stack"><div class="panel stack"><h2>Minuteur</h2><label class="setting-row"><div><strong>Son</strong></div><input type="checkbox" data-setting="sound" ${state.settings.sound?'checked':''}></label><label class="setting-row"><div><strong>Vibrations</strong><p class="muted">Selon la compatibilité de l'appareil</p></div><input type="checkbox" data-setting="vibrate" ${state.settings.vibrate?'checked':''}></label>${btn('test-alarm','Tester l’alarme','btn secondary full')}${btn('timer','Ouvrir le minuteur','btn secondary full')}</div>
  <div class="panel stack"><h2>Sauvegardes</h2><p class="muted">Les joueurs et les parties restent sur cet appareil. Exporte-les avant de changer de téléphone ou d'effacer les données du navigateur.</p><button class="btn secondary full" data-action="export">${icon('download')} Exporter les parties</button><button class="btn secondary full" data-action="import">${icon('upload')} Importer une sauvegarde</button><input id="import-file" type="file" accept=".json,application/json" hidden>${btn('delete-all','Effacer l’historique','btn danger full')}</div>
  <div class="panel stack"><h2>Installer Score.</h2><p><strong>iPhone / iPad :</strong> Safari → Partager → Sur l'écran d'accueil.</p><p><strong>Android :</strong> Chrome → menu ⋮ → Installer l'application ou Ajouter à l'écran d'accueil.</p>${btn('install','Installer maintenant','btn full')}
-<p class="muted">Après un premier chargement, l'application fonctionne sans Internet. Aucun compte n'est nécessaire.</p></div><p class="muted" style="text-align:center">Score. · Prototype 0.2.1</p></div>${nav('settings')}`;}
+<p class="muted">Après un premier chargement, l'application fonctionne sans Internet. Aucun compte n'est nécessaire.</p></div><p class="muted" style="text-align:center">Score. · Prototype 0.2.2</p></div>${nav('settings')}`;}
 export function roundForm(g,r=null){
  const coin=g.module==='coinche', list=r?participants(g).filter(p=>Object.hasOwn(r.points,p.id)||p.active!==false):participants(g,true), meta=r?.meta||{};
  return `<form id="round-form" class="stack coinche" data-round-id="${esc(r?.id||'')}">

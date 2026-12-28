@@ -60,10 +60,10 @@ Style **pop rétro contemporain** : typographie expressive, color blocking, comp
 
 - **Logo et grands titres : DM Sans Bold**, typographie sans empattement, épaisse et lisible validée par l’utilisateur le 28/12/2026. Abandon de Recoleta/Fraunces comme choix typographique actif.
 - **Scores, formulaires, navigation et textes :** DM Sans Regular/Bold, auto-hébergées sous licence SIL OFL.
-- Noms de jeux et titres expressifs ; chiffres sans serif, graisse élevée, chiffres tabulaires si disponibles.
+- Noms de jeux et titres expressifs : catégories en minuscules avec graisse forte, interlettrage resserré et point final ; en-têtes de configuration et de partie adaptés à chaque jeu, avec leur illustration réservée à droite. Les noms personnalisés conservent leur casse. Chiffres sans serif, graisse élevée, chiffres tabulaires si disponibles.
 - Logo, nom de l’application et icône cohérents. Icône « s. » sans empattement rose sur fond bleu électrique ; version maskable Android et Apple Touch Icon. Illustrations des jeux en style B pop rétro (dés et cartes pleines inclinées), dans une zone réservée à droite.
 - Cartes aux arrondis modérés, environ 16–24 px sur smartphone ; boutons principaux en capsule, zones tactiles confortables (44 px minimum).
-- Illustrations simples, originales et uniquement utiles à l'identification ; aucune image ou interface propriétaire copiée. Damier et étoiles plutôt sur accueil, victoire et éléments de marque.
+- Illustrations simples, originales et uniquement utiles à l'identification ; aucune image ou interface propriétaire copiée. L’accueil reprend le bloc-marque de référence : « score. » en très grand, étoile orange à quatre pointes, signature « À vous de jouer. », bande des six couleurs et damier bleu/rose sur deux rangées. Damier et étoiles plutôt sur accueil, victoire et éléments de marque.
 - Navigation accessible, contrastes vérifiés (objectif WCAG AA pour textes et éléments fonctionnels), focus visible, textes qui ne débordent pas, alternatives textuelles, respect de la réduction des animations. Ne pas communiquer l'état uniquement par couleur.
 - Interface adaptative : smartphone portrait en priorité, paysage/tablette/ordinateur fonctionnels, marge safe-area sur iOS, clavier numérique adapté à la saisie.
 
