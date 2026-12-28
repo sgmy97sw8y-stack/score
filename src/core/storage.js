@@ -1,6 +1,7 @@
 import {SCHEMA,finite,clone} from './model.js';
+import {PROFILE_COLORS,assertUniqueProfiles} from './profiles.js';
 const KEY='score.local.v1';
-export function emptyState(){return {version:SCHEMA,games:[],settings:{sound:true,vibrate:true},timer:null};}
+export function emptyState(){return {version:SCHEMA,games:[],profiles:[],settings:{sound:true,vibrate:true},timer:null};}
 export function load(storage=globalThis.localStorage) {
   const raw=storage.getItem(KEY);if(raw===null)return emptyState();
   return validateState(JSON.parse(raw));
@@ -21,6 +22,8 @@ function validateGame(g) {
   }
   const teamIds=new Set(g.teams.map(t=>t.id)), participantIds=new Set((g.settings.teamMode?g.teams:g.players).map(p=>p.id));
   if(!g.players.every(p=>p.teamId===null||teamIds.has(p.teamId)))throw new Error('Équipe inconnue.');
+  if(!g.players.every(p=>p.profileId===undefined||p.profileId===null||id(p.profileId)))throw new Error('Profil invalide.');
+  assertUniqueProfiles(g.players);
   if(g.module==='coinche'&&(!g.settings.teamMode||g.players.length!==4||g.teams.length!==2||!['with','without'].includes(g.settings.announcements)||g.teams.some(t=>g.players.filter(p=>p.teamId===t.id).length!==2)))throw new Error('Configuration coinche invalide.');
   if(!unique(g.rounds)||!g.rounds.every(r=>object(r)&&id(r.id)&&date(r.at)&&object(r.points)&&Object.entries(r.points).every(([pid,n])=>participantIds.has(pid)&&finite(n)&&Math.abs(n)<=1e14)&&Array.isArray(r.roster)&&r.roster.every(p=>object(p)&&id(p.id)&&str(p.name))&&object(r.meta)))throw new Error('Manches invalides.');
   if(!unique(g.adjustments)||!g.adjustments.every(a=>object(a)&&id(a.id)&&participantIds.has(a.participantId)&&date(a.at)&&finite(a.delta)&&Math.abs(a.delta)<=1e14))throw new Error('Corrections invalides.');
@@ -31,14 +34,20 @@ function validateGame(g) {
 export function validateState(input) {
   if(!object(input)||input.version!==SCHEMA||!Array.isArray(input.games)||!object(input.settings))throw new Error('Format de sauvegarde incompatible.');
   if(new Set(input.games.map(g=>g.id)).size!==input.games.length)throw new Error('Identifiants de parties en double.');
-  for(const g of input.games)validateGame(g);
+  const profiles=input.profiles===undefined?[]:input.profiles;
+  if(!Array.isArray(profiles)||!profiles.every(p=>object(p)&&id(p.id)&&str(p.name)&&p.name.trim().length>0&&p.name.length<=80&&PROFILE_COLORS.includes(p.color)&&date(p.createdAt)&&typeof p.archived==='boolean')||new Set(profiles.map(p=>p.id)).size!==profiles.length)throw new Error('Répertoire de joueurs invalide.');
+  const knownProfiles=new Set(profiles.map(p=>p.id));
+  const checkLinks=g=>{for(const p of g.players)if(p.profileId&&!knownProfiles.has(p.profileId))throw new Error('Profil de joueur inconnu.');for(const snap of g.undo||[])checkLinks(snap);};
+  for(const g of input.games){validateGame(g);checkLinks(g);}
   if(typeof input.settings.sound!=='boolean'||typeof input.settings.vibrate!=='boolean')throw new Error('Réglages invalides.');
   const timer=input.timer;
   if(timer!==null&&timer!==undefined&&(!object(timer)||!['countdown','stopwatch'].includes(timer.mode)||!['idle','running','paused','finished'].includes(timer.status)||!finite(timer.duration)||timer.duration<0||!finite(timer.elapsed)||timer.elapsed<0||(timer.startedAt!==null&&!finite(timer.startedAt))))throw new Error('Minuteur invalide.');
-  return {...clone(input),timer:timer||null};
+  return {...clone(input),profiles:clone(profiles),timer:timer||null};
 }
 export function mergeImport(current, imported) {
   const clean=validateState(imported), known=new Set(current.games.map(g=>g.id));
   const add=clean.games.filter(g=>!known.has(g.id));
-  return {state:{...current,games:[...current.games,...add]},added:add.length,duplicates:clean.games.length-add.length};
+  const knownProfiles=new Set((current.profiles||[]).map(p=>p.id));
+  const newProfiles=clean.profiles.filter(p=>!knownProfiles.has(p.id));
+  return {state:{...current,profiles:[...(current.profiles||[]),...newProfiles],games:[...current.games,...add]},added:add.length,duplicates:clean.games.length-add.length,profilesAdded:newProfiles.length,profileDuplicates:clean.profiles.length-newProfiles.length};
 }

@@ -1,5 +1,12 @@
 # Historique
 
+## 0.2.0 — prototype
+- Titres et logo DM Sans Bold ; jaune mangue conservé, aucun texte bleu électrique sur jaune.
+- Illustrations pleines pop rétro (style B), zone fixe réservée.
+- Onglet Joueurs, profils réutilisables, couleur, archivage et association explicite aux nouvelles/anciennes parties.
+- Statistiques historiques globales et par jeu : parties, victoires, défaites, égalités, taux et moyenne par groupe comparable.
+- Sauvegardes/export/import rétrocompatibles, tests des profils et de leurs résultats.
+
 ## 0.1.0 — prototype
 - Identité pop rétro : fond vanille, titres Fraunces (substitut libre à Recoleta), DM Sans et couleurs validées.
 - Compteur générique, gestion des joueurs et équipes, ordre, manches, classement, ajustements, annulation et revanche.

@@ -1,6 +1,6 @@
 # Score. — Cahier des charges V1
 
-**Version :** 1.0 — 28 décembre 2026  
+**Version :** 1.1 — 28 décembre 2026  
 **Statut :** périmètre et direction artistique validés ; règles détaillées de la coinche à valider avant implémentation définitive.
 
 ## 1. Vision et périmètre
@@ -20,9 +20,9 @@ L'application est une PWA mobile-first : installable sur iPhone/iPad et Android,
 ### Accueil
 - Logo « score. » en minuscules avec point final, identité de marque « Score. ».
 - Grandes cartes horizontales empilées, une par jeu ; pas de grille Bento asymétrique.
-- Cartes initiales : Jeux de société (rose, texte orange lisible) et Coinche (jaune mangue, texte bleu électrique).
+- Cartes initiales : Jeux de société (rose, texte orange lisible) et Coinche (jaune mangue, texte vert profond).
 - Quand une partie est en cours, proposer de la reprendre en haut de la liste sans masquer la possibilité d'en démarrer une autre.
-- Navigation inférieure flottante, arrondie : Jeux, Historique, Réglages.
+- Navigation inférieure flottante, arrondie : Jeux, Joueurs, Historique, Réglages.
 - Minuteur accessible depuis chaque partie et, si pertinent, depuis les réglages/accueil.
 - Le retour arrière et la navigation ne doivent jamais effacer une partie en cours.
 
@@ -51,17 +51,17 @@ Style **pop rétro contemporain** : typographie expressive, color blocking, comp
 | Orange vitaminé | #FF4D08 | Accents décoratifs, détails graphiques |
 | Orange texte | #D93600 | Texte sur surfaces claires si contraste suffisant ; sinon assombrir |
 | Rose bubblegum | #FFB3CD | Carte Jeux de société, palette joueur |
-| Jaune mangue | #FFBF18 | Carte Coinche à l'accueil, palette joueur |
+| Jaune mangue | #FFBF18 | Carte Coinche à l'accueil, palette joueur ; jamais associé à un texte bleu électrique |
 | Bleu poudré | #CBE5EE | Palette joueur, historique |
 | Vert pistache | #DCE8AE | Palette joueur et futurs modules |
 | Blanc | #FFFFFF | Navigation, champs et surfaces |
 | Crème clair | #FFF0D7 | Palette joueur |
 | Encre | #202020 | Texte courant |
 
-- **Logo et grands titres : Recoleta Bold**, sous réserve d'une licence web autorisant le déploiement public et l'auto-hébergement. Ne pas télécharger ni intégrer de copie non autorisée. En attendant le fichier licencié fourni par le propriétaire, utiliser Fraunces Bold/Black dans une variante douce, libre de droits selon sa licence, en indiquant clairement la substitution. Conserver la possibilité de remplacer seulement le fichier et le jeton typographique par la suite.
-- **Scores, formulaires, navigation et textes :** DM Sans (choix proposé pour V1 ; Outfit reste une alternative). Auto-héberger les fontes autorisées et leurs licences ; police système en secours.
+- **Logo et grands titres : DM Sans Bold**, typographie sans empattement, épaisse et lisible validée par l’utilisateur le 28/12/2026. Abandon de Recoleta/Fraunces comme choix typographique actif.
+- **Scores, formulaires, navigation et textes :** DM Sans Regular/Bold, auto-hébergées sous licence SIL OFL.
 - Noms de jeux et titres expressifs ; chiffres sans serif, graisse élevée, chiffres tabulaires si disponibles.
-- Logo, nom de l'application et icône cohérents. Icône proposée : « s. » rétro rose sur fond bleu électrique ; version maskable Android et Apple Touch Icon.
+- Logo, nom de l’application et icône cohérents. Icône « s. » sans empattement rose sur fond bleu électrique ; version maskable Android et Apple Touch Icon. Illustrations des jeux en style B pop rétro (dés et cartes pleines inclinées), dans une zone réservée à droite.
 - Cartes aux arrondis modérés, environ 16–24 px sur smartphone ; boutons principaux en capsule, zones tactiles confortables (44 px minimum).
 - Illustrations simples, originales et uniquement utiles à l'identification ; aucune image ou interface propriétaire copiée. Damier et étoiles plutôt sur accueil, victoire et éléments de marque.
 - Navigation accessible, contrastes vérifiés (objectif WCAG AA pour textes et éléments fonctionnels), focus visible, textes qui ne débordent pas, alternatives textuelles, respect de la réduction des animations. Ne pas communiquer l'état uniquement par couleur.
@@ -69,8 +69,8 @@ Style **pop rétro contemporain** : typographie expressive, color blocking, comp
 
 ### Thèmes indépendants
 - Le compteur générique reprend la palette générale.
-- La carte Coinche de l'accueil reste jaune et bleue ; une fois dans son module, basculer vers le thème cartes.
-- Coinche : fond ivoire #FFF5DF, vert forêt #173F32, vert sauge #BCD0AD, doré #D8B45D, touche bordeaux #680B20 pour les enseignes rouges, blanc sur les champs. Deux cartes de score vert forêt/or ; titres Recoleta, boutons et navigation cohérents avec Score.
+- La carte Coinche de l'accueil associe jaune et vert profond ; une fois dans son module, basculer vers le thème cartes.
+- Coinche : fond ivoire #FFF5DF, vert forêt #173F32, vert sauge #BCD0AD, doré #D8B45D, touche bordeaux #680B20 pour les enseignes rouges, blanc sur les champs. Deux cartes de score vert forêt/or ; titres DM Sans Bold, boutons et navigation cohérents avec Score.
 - Isoler les jetons CSS de chaque thème. Utiliser une palette propre à tout nouveau jeu sans modifier les thèmes validés.
 
 ## 4. Joueurs, équipes et ordre de jeu
@@ -84,6 +84,14 @@ Fonctionnalités communes, adaptées aux règles du module :
 - En générique, autoriser ajout/retrait en cours de partie ; retrait n'efface pas l'historique, joueur inactif pour les prochaines manches, réactivation explicite possible.
 - En cas de changement d'équipe, les scores passés restent attribués à l'équipe d'origine, sauf correction manuelle explicitement confirmée ; enregistrer la composition pour chaque manche si nécessaire. Pour la coinche, conserver deux équipes de deux joueurs et empêcher une configuration invalide.
 - Couleur/initiales ou autre repère distinctif ; lisibilité toujours assurée indépendamment de la couleur.
+
+### Répertoire et statistiques des joueurs (ajout validé)
+- Onglet Joueurs : créer, renommer, personnaliser la couleur et archiver/réactiver des profils locaux réutilisables.
+- Sélectionner un profil existant (identifiant stable) dans la configuration d’une partie ou créer un profil à cet endroit. Les invités restent possibles ; aucun rattachement automatique par homonymie.
+- Rattacher explicitement un joueur d’une ancienne partie à un profil depuis la modification de la partie. Conserver les anciens noms inscrits dans les manches.
+- Statistiques dérivées des parties terminées : nombre, victoires, défaites, égalités, taux de victoire sur parties classées, parties en cours, résultats récents ; par jeu, distinguer mode individuel et équipe, sens du score, variantes/profil de règles. Moyenne de points par groupe comparable.
+- En équipe, résultat collectif de l’équipe finale du joueur. Joueur retiré, partie sans point enregistré ou sans adversaire : non classée, exclue du taux de victoire. Une correction ou suppression historique recalcule les statistiques.
+- Profils archivés : ne plus proposer par défaut ; conserver toutes les statistiques. Export/import inclut joueurs et parties sans écraser les identifiants existants. Anciennes sauvegardes sans profils restent lisibles. Un invité n’alimente aucun profil tant qu’il n’est pas associé explicitement.
 
 ## 5. Module Jeux de société
 
@@ -185,7 +193,7 @@ score/
 - Service worker : mise en cache des ressources nécessaires au premier chargement complet, vérification hors connexion et traitement propre des nouvelles versions. Mise à jour proposée sans interrompre une partie ; ne pas effacer l'historique lors d'une mise à jour ordinaire.
 - Fournir une aide d'installation : iPhone/iPad via Safari, partage/écran d'accueil et ouverture en app web selon version ; Android via navigateur compatible (installation PWA ou ajout à l'accueil). Ce n'est pas une publication App Store/Play Store.
 - Publier sur HTTPS GitHub Pages après approbation du prototype et des règles. Dépôt public pour l'hébergement gratuit tel que prévu ; aucune donnée de jeu n'est publiée dans GitHub.
-- Ne pas utiliser de nom de domaine payant ni service payant par défaut. La licence Recoleta est la seule dépense potentielle identifiée et restera soumise à accord séparé.
+- Ne pas utiliser de nom de domaine payant ni service ou police payants par défaut.
 - GitHub doit conserver tout ce qui est nécessaire à la reprise de développement, même si ChatGPT est déconnecté : source, tests, documentation, instructions de déploiement.
 
 ## 10. Consignes permanentes de maintenance (à reprendre dans AGENTS.md)
@@ -227,7 +235,7 @@ score/
 
 ### Décisions restant ouvertes
 - Règles et seuil de victoire exacts de la coinche, avec et sans annonces, tout-atout/sans-atout.
-- Licence et fichier web de Recoleta Bold (Fraunces temporaire si non fourni). DM Sans proposé et icône rose sur bleu proposés.
+- Typographie DM Sans Bold et illustrations pop rétro B validées ; vérifier leur lisibilité sur appareil réel.
 - Tests sur appareils iOS/Android réels si disponibles.
 
 Aucune de ces décisions ne bloque la construction du socle et du compteur générique. Les règles de la coinche bloquent uniquement sa validation définitive et la publication d'une V1 complète.

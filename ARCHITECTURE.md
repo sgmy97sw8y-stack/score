@@ -10,8 +10,12 @@ Le minuteur s'appuie sur le temps réel, avec horodatage, état sauvegardé, son
 
 Le service worker précache l'app et ses ressources ; toute nouvelle version doit incrémenter CACHE et mettre à jour FILES. Les mises à jour attendent une action utilisateur pour éviter d'interrompre une partie. Les ressources et chemins sont relatifs pour le déploiement GitHub Pages.
 
-Vérifications : `npm test` (moteur, données, import, timer) ; tester les parcours dans un navigateur mobile. Recoleta n'est pas incluse : remplaçant Fraunces OFL.
+Vérifications : `npm test` (moteur, données, import, timer) ; tester les parcours dans un navigateur mobile. DM Sans Regular/Bold est auto-hébergée sous SIL OFL.
 
 ## Évolution
 
 Ajouter un module dans src/games, son moteur de calcul pur, son profil de règles et ses tests. Brancher uniquement ses vues/jetons dans les composants partagés ; conserver les anciens modules et profils de règles. Ne pas modifier les résultats des parties archivées.
+
+## Profils joueurs (0.2)
+
+Les profils sont stockés sous profiles dans le schéma local v1 ; les sauvegardes existantes sans cette propriété sont migrées vers une liste vide. Le profilId optionnel des participants relie le répertoire aux parties, sans modifier la clé de score. Les profils peuvent être archivés, pas supprimés, pour préserver les liens. src/core/profiles.js dérive les résultats à partir de ranking et des parties sauvegardées ; pas de compteur cumulatif indépendant. Une partie d’équipe compte le résultat collectif de l’équipe finale. Les parties non classées et les parties en cours n’entrent pas dans le taux de victoire. Les statistiques de points sont regroupées par jeu, mode, sens du score et version de règles. La sélection des profils et le rattachement historique sont explicites, jamais par simple correspondance de nom.

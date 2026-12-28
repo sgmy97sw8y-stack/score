@@ -4,6 +4,7 @@ export const dateFmt=s=>new Intl.DateTimeFormat('fr-FR',{dateStyle:'medium',time
 export const shortDate=s=>new Intl.DateTimeFormat('fr-FR',{day:'numeric',month:'long'}).format(new Date(s));
 export const icons={
  home:'<path d="m3 10 9-7 9 7v10H6V10M10 20v-6h5v6"/>',
+ users:'<circle cx="9" cy="8" r="3"/><path d="M3 20v-3a6 6 0 0 1 12 0v3M16 5a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 5"/>',
  history:'<path d="M3 11a9 9 0 1 1 3 7M3 4v7h7M12 7v5l4 2"/>',
  settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/><circle cx="12" cy="12" r="8"/>',
  arrow:'<path d="M5 19 19 5M8 5h11v11"/>',

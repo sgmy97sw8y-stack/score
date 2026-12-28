@@ -3,7 +3,9 @@ import {player,team,makeGame,uid,now,clone,checkpoint,undo,participants,totals,p
 import {load,save,emptyState,mergeImport,validateState} from './core/storage.js';
 import {timerDefault,remaining,start,pause,reset,tick,formatTime} from './core/timer.js';
 import {esc,fmt,icon,action} from './core/dom.js';
-import {homeView,configView,gameView,historyView,historyList,settingsView,roundForm,roundHistory,timerView} from './components/views.js';
+import {homeView,configView,gameView,historyView,historyList,settingsView,roundForm,roundHistory,timerView,nav} from './components/views.js';
+import {newProfile,attachProfile,assertUniqueProfiles} from './core/profiles.js';
+import {profileList,profileDetails,profileForm} from './components/profiles-view.js';
 const app=document.querySelector('#app'), sheet=document.querySelector('#sheet'), sheetContent=document.querySelector('#sheet-content'),toast=document.querySelector('#toast');
 let state,storageBlocked=false;
 try {state=load();} catch(err){state=emptyState();storageBlocked=true;console.error(err);}
@@ -15,17 +17,17 @@ function persist(){if(storageBlocked){flash('Stockage indisponible : les changem
 function theme(){document.body.dataset.theme=(route==='game'&&current()?.module==='coinche'||route==='config'&&draft?.module==='coinche')?'coinche':'default'; document.querySelector('meta[name=theme-color]').content=document.body.dataset.theme==='coinche'?'#FFF5DF':'#FFF9F0';}
 function render(){
  theme();let html='';
- if(route==='config'&&draft)html=configView(draft,editing);else if(route==='game'&&current())html=gameView(current(),sort,state.timer);else if(route==='history')html=historyView(state,filter,query);else if(route==='settings')html=settingsView(state);else{route='home';html=homeView(state);}
+ if(route==='config'&&draft)html=configView(draft,editing,state.profiles);else if(route==='game'&&current())html=gameView(current(),sort,state.timer);else if(route==='history')html=historyView(state,filter,query);else if(route==='settings')html=settingsView(state);else if(route==='players')html=profileList(state,nav('players'));else if(route==='profile'&&state.profiles.find(p=>p.id===activeId))html=profileDetails(state.profiles.find(p=>p.id===activeId),state,nav('players'));else{route='home';html=homeView(state);}
  app.innerHTML=`<main class="app-shell">${html}</main>`;
  if(storageBlocked){const div=document.createElement('div');div.className='notice';div.textContent='Une sauvegarde locale est illisible ou inaccessible. Score. ne l’écrasera pas. Les changements de cette session restent en mémoire.';app.querySelector('main').prepend(div);}
- if(waitingWorker){const update=document.createElement('button');update.className='btn secondary full';update.dataset.action='update-app';update.textContent='Mise à jour disponible · actualiser';app.querySelector('main').append(update);}
+ if(waitingWorker&&route!=='config'){const update=document.createElement('button');update.className='btn secondary full';update.dataset.action='update-app';update.textContent='Mise à jour disponible · actualiser';app.querySelector('main').append(update);}
 }
 function setRoute(next,id=null,{hash=true}={}){
  if(sheet.open)sheet.close();
  route=next;activeId=id;render();window.scrollTo(0,0);
- if(hash){const value=next==='game'?`#game/${encodeURIComponent(id)}`:next==='home'?'#home':`#${next}`;if(location.hash!==value)history.pushState(null,'',value);}
+ if(hash){const value=next==='profile'?`#profile/${encodeURIComponent(id)}`:next==='game'?`#game/${encodeURIComponent(id)}`:next==='home'?'#home':`#${next}`;if(location.hash!==value)history.pushState(null,'',value);}
 }
-function fromHash(){const h=location.hash.slice(1);if(h.startsWith('game/')){let id;try{id=decodeURIComponent(h.slice(5));}catch{id='';}if(state.games.some(g=>g.id===id)){setRoute('game',id,{hash:false});return;}}if(['history','settings'].includes(h)){setRoute(h,null,{hash:false});return;}setRoute('home',null,{hash:false});}
+function fromHash(){const h=location.hash.slice(1);if(h.startsWith('game/')){let id;try{id=decodeURIComponent(h.slice(5));}catch{id='';}if(state.games.some(g=>g.id===id)){setRoute('game',id,{hash:false});return;}}if(h.startsWith('profile/')){let id;try{id=decodeURIComponent(h.slice(8));}catch{id='';}if(state.profiles.some(p=>p.id===id)){setRoute('profile',id,{hash:false});return;}}if(['history','settings','players'].includes(h)){setRoute(h,null,{hash:false});return;}setRoute('home',null,{hash:false});}
 addEventListener('popstate',fromHash);
 function openSheet(title,content,type='generic'){
  sheetType=type;
@@ -55,6 +57,7 @@ function configChange(fn){syncDraft();fn();render();}
 function validateDraft(){
  draft.name=draft.name.trim();
  if(!draft.name)throw new Error('Choisis un nom de partie.');
+ assertUniqueProfiles(draft.players);
  for(const p of [...draft.players,...draft.teams]){p.name=p.name.trim();if(!p.name)throw new Error('Chaque participant doit avoir un nom.');}
  if(!draft.players.some(p=>p.active))throw new Error('Il faut au moins un joueur actif.');
  for(const key of ['target','maxRounds'])if(draft.settings[key]!==null&&(!finite(draft.settings[key])||draft.settings[key]<=0||(key==='maxRounds'&&!Number.isInteger(draft.settings[key]))))throw new Error('Le seuil et le nombre de manches doivent être positifs.');
@@ -72,6 +75,23 @@ function saveConfig(){
  if(editing){const g=current();checkpoint(g);Object.assign(g,clone(draft),{updatedAt:now()});persist();setRoute('game',g.id);flash('Modifications enregistrées.');}
  else {const g=makeGame(draft);state.games.push(g);persist();sort='order';setRoute('game',g.id);}
  draft=null;
+}
+function openProfileForm(id=null,participantId=''){
+ const p=state.profiles.find(p=>p.id===id);
+ if(participantId)syncDraft();
+ const initial=participantId?draft?.players.find(p=>p.id===participantId)?.name||'':'';
+ openSheet(p?'Modifier le joueur.':'Nouveau joueur.',profileForm(p,initial,participantId),'profile-form');
+}
+function saveProfile(form){
+ try{
+  const data=new FormData(form),value=newProfile(data.get('profileName'),data.get('profileColor')),old=state.profiles.find(p=>p.id===form.dataset.profileId);
+  let profile=value;
+  if(old){old.name=value.name;old.color=value.color;profile=old;}
+  else state.profiles.push(value);
+  const target=form.dataset.participantId;
+  if(target&&route==='config'&&draft){const participant=draft.players.find(p=>p.id===target);if(participant)attachProfile(participant,profile);}
+  persist();closeSheet();render();flash(old?'Profil modifié.':'Joueur enregistré.');
+ }catch(err){const el=document.querySelector('#profile-error');if(el)el.textContent=err.message;else flash(err.message);}
 }
 function playerMove(id,delta){configChange(()=>{const i=draft.players.findIndex(p=>p.id===id),j=i+delta;if(j>=0&&j<draft.players.length){[draft.players[i],draft.players[j]]=[draft.players[j],draft.players[i]];}});}
 function showRounds(){const g=current();if(g)openSheet(g.module==='coinche'?'Les donnes.':'Les manches.',roundHistory(g),'rounds');}
@@ -106,10 +126,14 @@ function timerTick(){if(tick(state.timer)){persist();alarm();releaseWake();if(sh
 setInterval(timerTick,250);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){timerTick();requestWake();}});
 function exportData(){const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='score-sauvegarde-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);flash('Sauvegarde préparée.');}
-async function importData(file){if(!file)return;try{if(file.size>15*1024*1024)throw new Error('Fichier trop volumineux (15 Mo maximum).');const imported=JSON.parse(await file.text()),merged=mergeImport(state,imported);confirmSheet('Importer les parties ?',`${merged.added} nouvelle(s) partie(s), ${merged.duplicates} doublon(s) ignoré(s). Les parties existantes ne seront pas écrasées.`,()=>{state=merged.state;persist();render();flash('Import terminé.');},'btn full');}catch(e){flash('Import impossible : '+e.message);}}
+async function importData(file){if(!file)return;try{if(file.size>15*1024*1024)throw new Error('Fichier trop volumineux (15 Mo maximum).');const imported=JSON.parse(await file.text()),merged=mergeImport(state,imported);confirmSheet('Importer les joueurs et les parties ?',`${merged.added} nouvelle(s) partie(s), ${merged.duplicates} doublon(s) de parties, ${merged.profilesAdded} nouveau(x) joueur(s) enregistré(s). Les données existantes ne seront pas écrasées.`,()=>{state=merged.state;persist();render();flash('Import terminé.');},'btn full');}catch(e){flash('Import impossible : '+e.message);}}
 app.addEventListener('input',e=>{if(e.target.matches('[data-history-search]')){query=e.target.value;document.querySelector('#history-results').innerHTML=historyList(state,filter,query);}});
 document.addEventListener('change',e=>{
  if(e.target.matches('[data-setting]')){state.settings[e.target.dataset.setting]=e.target.checked;unlockAudio();persist();}
+ if(e.target.matches('[data-player-profile]')&&route==='config'){
+  const id=e.target.dataset.playerProfile,value=e.target.value;
+  configChange(()=>{const p=draft.players.find(p=>p.id===id),profile=state.profiles.find(p=>p.id===value);if(p)attachProfile(p,profile);});
+ }
  if(e.target.id==='teamMode'&&route==='config'){syncDraft();if(draft.settings.teamMode){if(!draft.teams.length)draft.teams=[team('Équipe 1'),team('Équipe 2')];draft.players.forEach((p,i)=>{if(!p.teamId)p.teamId=draft.teams[i%draft.teams.length].id;});}render();}
  if(e.target.id==='import-file'){importData(e.target.files[0]);e.target.value='';}
 });
@@ -117,8 +141,9 @@ app.addEventListener('dragstart',e=>{const node=e.target.closest('[data-drag-id]
 app.addEventListener('dragover',e=>{if(dragId&&e.target.closest('[data-drag-id]'))e.preventDefault();});
 app.addEventListener('drop',e=>{const target=e.target.closest('[data-drag-id]')?.dataset.dragId;if(!dragId||!target||dragId===target)return;e.preventDefault();configChange(()=>{const i=draft.players.findIndex(p=>p.id===dragId),j=draft.players.findIndex(p=>p.id===target);if(i>=0&&j>=0)draft.players.splice(j,0,draft.players.splice(i,1)[0]);});dragId=null;});
 app.addEventListener('dragend',()=>dragId=null);
-document.addEventListener('submit',e=>{const f=e.target;if(!['config-form','round-form','adjust-form','timer-duration'].includes(f.id))return;e.preventDefault();
+document.addEventListener('submit',e=>{const f=e.target;if(!['config-form','round-form','adjust-form','timer-duration','profile-form'].includes(f.id))return;e.preventDefault();
  if(f.id==='config-form')saveConfig();
+ if(f.id==='profile-form')saveProfile(f);
  if(f.id==='round-form')saveRound(f);
  if(f.id==='adjust-form'){try{adjust(current(),f.dataset.id,parsePoints(f.elements.adjust.value));persist();closeSheet();render();flash('Score corrigé.');}catch(e){document.querySelector('#adjust-error').textContent=e.message;}}
  if(f.id==='timer-duration'){const m=Number(f.elements.minutes.value),s=Number(f.elements.seconds.value);if(!Number.isInteger(m)||!Number.isInteger(s)||m<0||m>1440||s<0||s>59||m+s===0){document.querySelector('#timer-error').textContent='Choisis une durée positive.';return;}changeTimer(t=>{reset(t);t.duration=(m*60+s)*1000;});}
@@ -126,8 +151,13 @@ document.addEventListener('submit',e=>{const f=e.target;if(!['config-form','roun
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-action]');if(!b||b.disabled)return;const a=b.dataset.action,id=b.dataset.id,g=current();
  switch(a){
-  case'home':case'history':case'settings':setRoute(a);break;
+  case'home':case'history':case'settings':case'players':setRoute(a);break;
   case'new-game':addConfig(id);break;
+  case'open-profile':setRoute('profile',id);break;
+  case'new-profile':openProfileForm();break;
+  case'edit-profile':openProfileForm(id);break;
+  case'new-profile-for-player':openProfileForm(null,id);break;
+  case'toggle-profile-archive':{const p=state.profiles.find(p=>p.id===id);if(!p)break;if(p.archived){p.archived=false;persist();render();flash('Joueur réactivé.');}else confirmSheet('Archiver ce joueur ?','Il ne sera plus proposé dans les nouvelles parties. Ses statistiques et son historique seront conservés.',()=>{p.archived=true;persist();render();flash('Joueur archivé.');},'btn full');break;}
   case'open-game':sort='order';setRoute('game',id);break;
   case'cancel-edit':draft=null;setRoute('game',activeId);break;
   case'edit-game':closeSheet();editGame();break;
@@ -151,7 +181,7 @@ document.addEventListener('click',e=>{
   case'reopen':reopen(g);persist();render();flash('Partie reprise.');break;
   case'rematch':confirmSheet('Lancer la revanche ?','Les mêmes joueurs, équipes et paramètres seront utilisés. Tous les scores repartiront de zéro.',()=>{const newGame=rematch(g);state.games.push(newGame);persist();setRoute('game',newGame.id);},'btn full');break;
   case'delete-game':confirmSheet('Supprimer la partie ?','Cette suppression efface définitivement ses scores et ses manches.',()=>{state.games=state.games.filter(x=>x.id!==g.id);persist();setRoute('history');});break;
-  case'delete-all':confirmSheet('Effacer l’historique ?','Toutes les parties, y compris celles en cours, seront supprimées de cet appareil.',()=>{state.games=[];persist();render();});break;
+  case'delete-all':confirmSheet('Effacer l’historique ?','Toutes les parties, y compris celles en cours, seront supprimées de cet appareil. Les profils resteront mais leurs statistiques seront remises à zéro.',()=>{state.games=[];persist();render();});break;
   case'filter-module':filter.module=id;render();break;case'filter-status':filter.status=id;render();break;
   case'close-sheet':closeSheet();break;
   case'timer':unlockAudio();showTimer();break;case'timer-mode':changeTimer(t=>{if(t.mode!==id){reset(t);t.mode=id;releaseWake();}});break;
@@ -165,5 +195,5 @@ document.addEventListener('click',e=>{
  }
 });
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;});
-if('serviceWorker'in navigator){let wasControlled=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('./sw.js').then(reg=>{if(reg.waiting){waitingWorker=reg.waiting;render();}reg.addEventListener('updatefound',()=>{const worker=reg.installing;worker?.addEventListener('statechange',()=>{if(worker.state==='installed'&&navigator.serviceWorker.controller){waitingWorker=worker;render();}});});}).catch(err=>console.warn('Hors ligne indisponible',err));navigator.serviceWorker.addEventListener('controllerchange',()=>{if(wasControlled)location.reload();wasControlled=true;});}
+if('serviceWorker'in navigator){let wasControlled=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('./sw.js').then(reg=>{if(reg.waiting){waitingWorker=reg.waiting;if(route==='config')syncDraft();render();}reg.addEventListener('updatefound',()=>{const worker=reg.installing;worker?.addEventListener('statechange',()=>{if(worker.state==='installed'&&navigator.serviceWorker.controller){waitingWorker=worker;if(route==='config')syncDraft();render();}});});}).catch(err=>console.warn('Hors ligne indisponible',err));navigator.serviceWorker.addEventListener('controllerchange',()=>{if(wasControlled)location.reload();wasControlled=true;});}
 fromHash();timerTick();

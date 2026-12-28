@@ -1,7 +1,7 @@
 # Instructions permanentes
 
 Lire SPECIFICATIONS.md, ARCHITECTURE.md, CHANGELOG.md et les règles du module concerné avant toute modification.
-- Respecter la DA pop rétro et les thèmes validés. Recoleta Bold uniquement avec licence et fichier autorisés.
+- Respecter la DA pop rétro et les thèmes validés. DM Sans Bold pour les grands titres, illustrations pop rétro B. Conserver le jaune mais ne jamais l’associer au bleu électrique en texte.
 - Les modules déjà validés (moteur, interface, thèmes) sont stables : ne pas les modifier sans accord explicite.
 - L'ajout d'un jeu est un nouveau module ; ne pas réécrire les autres. Préserver les profils de règles et les données archivées.
 - Règles de coinche : ne jamais inventer ni figer un barème sans validation. Le mode provisoire est manuel, explicitement signalé.
